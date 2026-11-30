@@ -41,4 +41,4 @@ jobs:
           draft: false
           prerelease: true
           target_commitish: ${{ github.sha }}
-          token: ${{ secrets.LITLAUNCH_RELEASE_PAT }}
+          token: ${{ github.token }}
