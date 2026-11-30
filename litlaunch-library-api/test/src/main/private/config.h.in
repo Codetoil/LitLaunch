@@ -1,10 +1,10 @@
-//
-// Created by codetoil on 11/30/26.
-//
+/*
+ * Created by codetoil on 11/30/26.
+ */
 
 #ifndef LITLAUNCH_TESTS_CONFIG_H
 #define LITLAUNCH_TESTS_CONFIG_H
 
 #define LITLAUNCH_LIBRARY_API_TESTS_VERSION "@LITLAUNCH_LIBRARY_API_TESTS_VERSION@"
 
-#endif //LITLAUNCH_TESTS_CONFIG_H
+#endif /* LITLAUNCH_TESTS_CONFIG_H */

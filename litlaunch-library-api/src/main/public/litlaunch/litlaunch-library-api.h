@@ -16,9 +16,12 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
-#pragma once
+#ifndef LITLAUNCH_LIBRARY_API_H
+#define LITLAUNCH_LIBRARY_API_H
 
 #include "dependencies.h"
 
 extern Module *initLibraryApi(void);
 extern void freeLitLaunchLibraryApi(Module *apiModule);
+
+#endif /* LITLAUNCH_LIBRARY_API_H */

@@ -16,7 +16,8 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
-#pragma once
+#ifndef LITLAUNCH_LOCATION_H
+#define LITLAUNCH_LOCATION_H
 
 typedef const char* ResourceLocationNamespace;
 typedef const char* ResourceLocationPath;
@@ -34,3 +35,5 @@ typedef struct ResourceLocationStruct
 extern const ResourceLocation *newResourceLocation(ResourceLocationNamespace _namespace, ResourceLocationPath _path);
 extern char* resourceLocationToString(const ResourceLocation *ptr);
 extern void freeResourceLocation(ResourceLocation *ptr);
+
+#endif /* LITLAUNCH_LOCATION_H */

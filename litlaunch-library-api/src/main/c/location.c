@@ -28,36 +28,47 @@ const ResourceLocationNamespace litLaunchNamespace = "litlaunch";
 const ResourceLocation *newResourceLocation(const ResourceLocationNamespace _namespace,
                                             const ResourceLocationPath _path)
 {
-    assert(!!_namespace); // Resource Location namespace is NULL
-    assert(!!_path); // Resource Location path is NULL
-    const size_t _namespaceLength = strlen(_namespace);
-    const size_t _pathLength = strlen(_path);
+    size_t _namespaceLength;
+    size_t _pathLength;
+    size_t _totalLength;
+    char* _total;
+    ResourceLocation* ptr;
 
-    char* _total = malloc((_namespaceLength + 1 + _pathLength + 1) * sizeof(char));
-    // Code modified from: https://stackoverflow.com/a/34053991
+    assert(!!_namespace); /* Resource Location namespace is NULL */
+    assert(!!_path); /* Resource Location path is NULL */
+    _namespaceLength = strlen(_namespace);
+    _pathLength = strlen(_path);
+
+    _total = malloc((_namespaceLength + 1 + _pathLength + 1) * sizeof(char));
+    /* Code modified from: https://stackoverflow.com/a/34053991 */
     if (!_total) {
         return NULL;
     }
     memcpy(_total, _namespace, _namespaceLength * sizeof(char));
     memcpy(_total + _namespaceLength * sizeof(char), ":", sizeof(char));
     memcpy(_total + (_namespaceLength + 1) * sizeof(char), _path, _pathLength * sizeof(char));
-    const size_t _totalLength = strlen(_total);
+    _total[_namespaceLength + 1 + _pathLength] = '\0';
+    _totalLength = strlen(_total);
 
-    const ResourceLocation location = {_namespace, _path, _total};
-    ResourceLocation* ptr = malloc(sizeof(*ptr) + (_namespaceLength + _pathLength + _totalLength) * sizeof(char));
+    ptr = malloc(sizeof(*ptr) + (_namespaceLength + _pathLength + _totalLength) * sizeof(char));
     if (!ptr) {
         free(_total);
         return NULL;
     }
-    memcpy(ptr, &location, sizeof(ResourceLocation));
+    /* The members are const-qualified, but ptr points to freshly allocated storage. */
+    *(ResourceLocationNamespace*) &ptr->_namespace = _namespace;
+    *(ResourceLocationPath*) &ptr->_path = _path;
+    *(ResourceLocationTotal*) &ptr->_total = _total;
     return ptr;
 }
 
 char* resourceLocationToString(const ResourceLocation *ptr)
 {
-    assert(!!ptr); // Resource Location is NULL
-    assert(!!ptr->_namespace && !!ptr->_path && !!ptr->_total); // Resource Location is Broken
-    char* result = malloc((strlen(ptr->_total) + 1) * sizeof(char));
+    char* result;
+
+    assert(!!ptr); /* Resource Location is NULL */
+    assert(!!ptr->_namespace && !!ptr->_path && !!ptr->_total); /* Resource Location is Broken */
+    result = malloc((strlen(ptr->_total) + 1) * sizeof(char));
     if (!result) {
         return NULL;
     }
@@ -67,6 +78,6 @@ char* resourceLocationToString(const ResourceLocation *ptr)
 
 void freeResourceLocation(ResourceLocation *ptr)
 {
-    assert(!!ptr); // Resource Location is NULL
+    assert(!!ptr); /* Resource Location is NULL */
     free(ptr);
 }

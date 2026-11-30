@@ -38,7 +38,7 @@ static Module *initLibraryApiTests(const Module* apiModule)
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
     const Version *apiVersion = newVersion(apiVersionLocation, "0.2.4+build.5");
     addToDependencyDict(dependencyDict, apiDependencyDictElementLocation, apiModule,
-        apiVersion, getSemver2_0_0Comparator(), 0b00000000);
+        apiVersion, getSemver2_0_0Comparator(), 0x00);
     return newModule(moduleLocation, version, dependencyDict);
 }
 
@@ -51,17 +51,20 @@ static void freeLibraryApiTests(Module* apiTestsModule) {
     freeModule(apiTestsModule);
 }
 
-int main()
+int main(void)
 {
+    Module* apiModule;
+    Module* apiTestsModule;
+    DependencyDictElement* i;
+
     printf("DYNAMIC_DEP: %i\n", DYNAMIC_DEP);
     printf("STATIC_DEP: %i\n\n", STATIC_DEP);
 
     printf("OPTIONAL_DEP: %i\n", OPTIONAL_DEP);
     printf("REQUIRED_DEP: %i\n\n", REQUIRED_DEP);
 
-    Module* apiModule = initLibraryApi();
-    Module* apiTestsModule = initLibraryApiTests(apiModule);
-    DependencyDictElement* i;
+    apiModule = initLibraryApi();
+    apiTestsModule = initLibraryApiTests(apiModule);
     for (i = apiTestsModule->dependencyDict->dependencyDictBottom;
         i != apiTestsModule->dependencyDict->dependencyDictTop;
         i = i->nextElement) {

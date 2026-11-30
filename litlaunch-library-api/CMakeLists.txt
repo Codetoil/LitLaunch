@@ -1,7 +1,16 @@
 cmake_minimum_required(VERSION 3.15)
-project(litlaunch-library-api VERSION 0.2.4.5 LANGUAGES C)
+project(litlaunch-library-api VERSION 0.2.4.6 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 90)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+# Strict ISO C90: reject anything the standard doesn't allow.
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-pedantic-errors -Wall -Wextra)
+elseif(MSVC)
+    add_compile_options(/W4 /permissive-)
+endif()
 
 set(LITLAUNCH_LIBRARY_API_VERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}+build.${PROJECT_VERSION_TWEAK}")
 

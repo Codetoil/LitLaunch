@@ -32,11 +32,10 @@
  * complexity is low to be usable even on 8bit microcontrollers.
  */
 
-#pragma once
+#ifndef C_SEMVER_H
+#define C_SEMVER_H
 
-#include <stdbool.h>
 #include <stddef.h>
-#include <stdint.h>
 
 
 struct semver_context {
@@ -44,15 +43,15 @@ struct semver_context {
 	const char *pos;
 	const char *saved_pos;
 
-	uint32_t major;
-	uint32_t minor;
-	uint32_t patch;
+	unsigned long major;
+	unsigned long minor;
+	unsigned long patch;
 
-	bool is_prerelease;
+	int is_prerelease;
 	const char *prerelease;
 	size_t prerelease_size;
 
-	bool has_metadata;
+	int has_metadata;
 	const char *metadata;
 	size_t metadata_size;
 };
@@ -70,7 +69,7 @@ struct semver_context {
  * @return SEMVER_INIT_OK on success or
  *         SEMVER_INIT_FAILED otherwise.
  */
-int32_t semver_init(struct semver_context *ctx, const char *semver);
+int semver_init(struct semver_context *ctx, const char *semver);
 #define SEMVER_INIT_OK 0
 #define SEMVER_INIT_FAILED (-1)
 
@@ -82,7 +81,7 @@ int32_t semver_init(struct semver_context *ctx, const char *semver);
  * @return SEMVER_FREE_OK on success or
  *         SEMVER_FREE_FAILED otherwise.
  */
-int32_t semver_free(const struct semver_context *ctx);
+int semver_free(const struct semver_context *ctx);
 #define SEMVER_FREE_OK 0
 #define SEMVER_FREE_FAILED (-1)
 
@@ -104,10 +103,12 @@ int32_t semver_free(const struct semver_context *ctx);
  *         SEMVER_PARSE_BAD_METADATA if the build metadata identifiers have bad format,
  *         SEMVER_PARSE_GARBAGE_REMAINS if there are non-recognized characters at the end.
  */
-int32_t semver_parse(struct semver_context *ctx);
+int semver_parse(struct semver_context *ctx);
 #define SEMVER_PARSE_OK 0
 #define SEMVER_PARSE_EMPTY (-1)
 #define SEMVER_PARSE_VERSION_MISSING (-2)
 #define SEMVER_PARSE_BAD_PRERELEASE (-3)
 #define SEMVER_PARSE_BAD_METADATA (-4)
 #define SEMVER_PARSE_GARBAGE_REMAINS (-5)
+
+#endif /* C_SEMVER_H */

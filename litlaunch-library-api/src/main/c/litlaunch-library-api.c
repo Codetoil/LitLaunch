@@ -23,15 +23,18 @@
 
 Module *initLibraryApi(void)
 {
+    const ResourceLocation *versionLocation;
+    const Version *version;
+    const ResourceLocation *moduleLocation;
+    const ResourceLocation *dependencyDictLocation;
+    const DependencyDict *dependencyDict;
+
     initVersionComparators();
-    const ResourceLocation *versionLocation =
-        newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
-    const Version *version = newVersion(versionLocation, LITLAUNCH_LIBRARY_API_VERSION);
-    const ResourceLocation *moduleLocation =
-        newResourceLocation(litLaunchNamespace, "litlaunch_library_api");
-    const ResourceLocation *dependencyDictLocation =
-        newResourceLocation(litLaunchNamespace, "litlaunch_library_api_dependency_dict");
-    const DependencyDict *dependencyDict = newDependencyDict(dependencyDictLocation);
+    versionLocation = newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
+    version = newVersion(versionLocation, LITLAUNCH_LIBRARY_API_VERSION);
+    moduleLocation = newResourceLocation(litLaunchNamespace, "litlaunch_library_api");
+    dependencyDictLocation = newResourceLocation(litLaunchNamespace, "litlaunch_library_api_dependency_dict");
+    dependencyDict = newDependencyDict(dependencyDictLocation);
     return newModule(moduleLocation, version, dependencyDict);
 }
 

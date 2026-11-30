@@ -23,7 +23,6 @@
 
 #include <assert.h>
 #include <limits.h>
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,7 +32,7 @@ static const size_t MAX_LENGTH_NUMBER = (CHAR_BIT * sizeof(int) - 1) / 3 + 2;
 static ResourceLocation* SEMVER2_0_0_LOCATION;
 static VersionComparator* SEMVER2_0_0_COMPARATOR;
 
-// New entries are added to the top of the list
+/* New entries are added to the top of the list */
 static Module *moduleRegistryTop = NULL;
 static Module *moduleRegistryBottom = NULL;
 
@@ -64,7 +63,7 @@ VersionComparatorResult comparePrereleases(const char* inputPrerelease, const ch
     return result;
 }
 
-const VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* comparison) {
+VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* comparison) {
     struct semver_context contextInput;
     struct semver_context contextComparison;
     VersionComparatorResult result;
@@ -113,46 +112,51 @@ const VersionComparatorResult semver2_0_0Apply(const Version* input, const Versi
     return result;
 }
 
-const VersionComparator* getSemver2_0_0Comparator() {
+const VersionComparator* getSemver2_0_0Comparator(void) {
     return SEMVER2_0_0_COMPARATOR;
 }
 
-void initVersionComparators() {
+void initVersionComparators(void) {
     SEMVER2_0_0_LOCATION = (ResourceLocation*) newResourceLocation(litLaunchNamespace, "semver2_0_0_location");
     SEMVER2_0_0_COMPARATOR = newVersionComparator(SEMVER2_0_0_LOCATION, &semver2_0_0Apply);
 }
 
-void freeVersionComparators() {
+void freeVersionComparators(void) {
     freeResourceLocation(SEMVER2_0_0_LOCATION);
     freeVersionComparator(SEMVER2_0_0_COMPARATOR);
 }
 
-static bool pointerInPointerArray(const void* val, const void **arr, const size_t size) {
-    if (arr == NULL) return false;
+static int pointerInPointerArray(const void* val, const void **arr, const size_t size) {
     size_t i;
+    if (arr == NULL) return 0;
     for(i = 0; i < size / sizeof(*arr); i++) {
         if(arr[i] == val)
-            return true;
+            return 1;
     }
-    return false;
+    return 0;
 }
 
 Module *newModule(const ResourceLocation* id, const Version* version, const DependencyDict* dependencyDict)
 {
-    assert(!!id); // ID for Module is NULL ;
-    assert(!!id->_namespace && !!id->_path && !!id->_total); // ID for Module is Broken
-    assert(!!version); // Version for Module is NULL
-    assert(!!version->id && !!version->versionValue); // Version for Module is Broken
-    assert(!!version->id->_namespace && !!version->id->_path && !!version->id->_total); // ID for Version for Module is Broken
-    assert(!!dependencyDict); // Dependency Dict for Module is NULL
-    assert(!!dependencyDict->id); // Dependency Dict for Module is Broken  id->_total;
-    assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); // ID for Dependency Dict for Module is Broken
-    const Module module = {id, version, dependencyDict, NULL, moduleRegistryTop};
-    Module* ptr = malloc(sizeof(*ptr));
+    Module* ptr;
+
+    assert(!!id); /* ID for Module is NULL */
+    assert(!!id->_namespace && !!id->_path && !!id->_total); /* ID for Module is Broken */
+    assert(!!version); /* Version for Module is NULL */
+    assert(!!version->id && !!version->versionValue); /* Version for Module is Broken */
+    assert(!!version->id->_namespace && !!version->id->_path && !!version->id->_total); /* ID for Version for Module is Broken */
+    assert(!!dependencyDict); /* Dependency Dict for Module is NULL */
+    assert(!!dependencyDict->id); /* Dependency Dict for Module is Broken */
+    assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); /* ID for Dependency Dict for Module is Broken */
+    ptr = malloc(sizeof(*ptr));
     if (!ptr) {
         return NULL;
     }
-    memcpy(ptr, &module, sizeof(Module));
+    ptr->id = id;
+    ptr->version = version;
+    ptr->dependencyDict = dependencyDict;
+    ptr->next = NULL;
+    ptr->prev = moduleRegistryTop;
     if (!moduleRegistryBottom)
     {
         moduleRegistryBottom = ptr;
@@ -168,33 +172,43 @@ Module *newModule(const ResourceLocation* id, const Version* version, const Depe
 char* internalModuleToString(const Module* ptr, const char* tabs,
     const void** ignored, const size_t ignoredLength)
 {
-    assert(!!ptr); // Module is NULL
-    assert(!!ptr->id); // Module ID is NULL
-    assert(!!ptr->id->_namespace && !!ptr->id->_path && !!ptr->id->_total); // Module ID is Broken
-    assert(!!tabs); // Tabs for Module is NULL
-    const size_t LENGTH_TABS = strlen(tabs);
-    char* subTab = malloc((LENGTH_TABS + 1 + 1) * sizeof(char));
+    size_t LENGTH_TABS;
+    size_t length;
+    size_t newIgnoredLength;
+    const void** newIgnored;
+    char* subTab;
+    char* idString;
+    char* versionString;
+    char* dependencyDictString;
+    char* result;
+
+    assert(!!ptr); /* Module is NULL */
+    assert(!!ptr->id); /* Module ID is NULL */
+    assert(!!ptr->id->_namespace && !!ptr->id->_path && !!ptr->id->_total); /* Module ID is Broken */
+    assert(!!tabs); /* Tabs for Module is NULL */
+    LENGTH_TABS = strlen(tabs);
+    subTab = malloc((LENGTH_TABS + 1 + 1) * sizeof(char));
     if (!subTab) {
         return NULL;
     }
-    snprintf(subTab, LENGTH_TABS + 1 + 1, "%s\t", tabs);
+    sprintf(subTab, "%s\t", tabs);
 
-    char* idString = resourceLocationToString(ptr->id);
+    idString = resourceLocationToString(ptr->id);
     if (!idString) {
         free(subTab);
         return NULL;
     }
     if (pointerInPointerArray(ptr, ignored, ignoredLength)) {
-        const size_t length = 1 +
+        length = 1 +
             LENGTH_TABS + 19 + strlen(idString) + 1;
 
-        char* result = malloc((length + 1) * sizeof(char));
+        result = malloc((length + 1) * sizeof(char));
         if (!result) {
             free(subTab);
             free(idString);
             return NULL;
         }
-        snprintf(result, length + 1,
+        sprintf(result,
             "\n"
             "%sResource Location: %s\n",
             tabs, idString);
@@ -202,24 +216,26 @@ char* internalModuleToString(const Module* ptr, const char* tabs,
         free(subTab);
         return result;
     }
-    const size_t newIgnoredLength = ignoredLength + 1;
-    const void** newIgnored = malloc(newIgnoredLength * sizeof(const void*));
+    newIgnoredLength = ignoredLength + 1;
+    newIgnored = malloc(newIgnoredLength * sizeof(const void*));
     if (!newIgnored) {
         free(subTab);
         free(idString);
         return NULL;
     }
-    memcpy(newIgnored, ignored, ignoredLength * sizeof(const void*));
+    if (ignoredLength > 0) {
+        memcpy(newIgnored, ignored, ignoredLength * sizeof(const void*));
+    }
     newIgnored[ignoredLength] = ptr;
-    char* versionString = internalVersionToString(ptr->version, subTab);
+    versionString = internalVersionToString(ptr->version, subTab);
     if (!versionString) {
         free(subTab);
         free(idString);
         free(newIgnored);
         return NULL;
     }
-    char* dependencyDictString = internalDependencyDictToString(ptr->dependencyDict, subTab,
-                                                                newIgnored, newIgnoredLength);
+    dependencyDictString = internalDependencyDictToString(ptr->dependencyDict, subTab,
+                                                          newIgnored, newIgnoredLength);
     if (!dependencyDictString) {
         free(subTab);
         free(idString);
@@ -228,12 +244,12 @@ char* internalModuleToString(const Module* ptr, const char* tabs,
         return NULL;
     }
 
-    const size_t length = 1 +
-                          LENGTH_TABS + 19 + strlen(idString) + 1 +
-                          LENGTH_TABS + 9 + strlen(versionString) + 1 +
-                          LENGTH_TABS + 17 + strlen(dependencyDictString) + 1;
+    length = 1 +
+             LENGTH_TABS + 19 + strlen(idString) + 1 +
+             LENGTH_TABS + 9 + strlen(versionString) + 1 +
+             LENGTH_TABS + 17 + strlen(dependencyDictString) + 1;
 
-    char* result = malloc((length + 1) * sizeof(char));
+    result = malloc((length + 1) * sizeof(char));
     if (!result) {
         free(subTab);
         free(idString);
@@ -242,7 +258,7 @@ char* internalModuleToString(const Module* ptr, const char* tabs,
         free(dependencyDictString);
         return NULL;
     }
-    snprintf(result, length + 1,
+    sprintf(result,
              "\n"
              "%sResource Location: %s\n"
              "%sVersion: %s\n"
@@ -264,9 +280,12 @@ char* moduleToString(const Module* ptr) {
 
 void freeModule(Module* ptr)
 {
-    assert(!!ptr); // Module is NULL
-    Module* next = (Module*) ptr->next;
-    Module* prev = (Module*) ptr->prev;
+    Module* next;
+    Module* prev;
+
+    assert(!!ptr); /* Module is NULL */
+    next = (Module*) ptr->next;
+    prev = (Module*) ptr->prev;
     if (next)
     {
         next->prev=prev;
@@ -288,46 +307,55 @@ void freeModule(Module* ptr)
 
 Version *newVersion(const ResourceLocation* id, const VersionValue versionValue)
 {
-    assert(!!id); // ID for Version is NULL
-    assert(!!id->_namespace && !!id->_path && !!id->_total); // ID for Version is Broken
-    assert(!!versionValue); // VersionValue for Version is NULL
-    const size_t versionValueLength = strlen(versionValue);
-    const Version version = {id, versionValue};
-    Version* ptr = malloc(sizeof(*ptr) + (versionValueLength + 1) * sizeof(char));
+    size_t versionValueLength;
+    Version* ptr;
+
+    assert(!!id); /* ID for Version is NULL */
+    assert(!!id->_namespace && !!id->_path && !!id->_total); /* ID for Version is Broken */
+    assert(!!versionValue); /* VersionValue for Version is NULL */
+    versionValueLength = strlen(versionValue);
+    ptr = malloc(sizeof(*ptr) + (versionValueLength + 1) * sizeof(char));
     if (!ptr) {
         return NULL;
     }
-    memcpy(ptr, &version, sizeof(Version));
+    ptr->id = id;
+    /* versionValue is const-qualified, but ptr points to freshly allocated storage. */
+    *(VersionValue*) &ptr->versionValue = versionValue;
     return ptr;
 }
 
 char* internalVersionToString(const Version* ptr, const char* tabs)
 {
-    assert(!!ptr); // Version is NULL
-    assert(!!ptr->id); // Version ID is NULL
-    assert(!!ptr->id->_namespace && !!ptr->id->_path && !!ptr->id->_total); // Version ID is Broken
-    assert(!!ptr->versionValue); // VersionValue for Version is NULL
-    assert(!!tabs); // Tabs for Version is NULL
-    const size_t LENGTH_TABS = strlen(tabs);
+    size_t LENGTH_TABS;
+    size_t length;
+    char* idString;
+    char* result;
 
-    char* idString = resourceLocationToString(ptr->id);
+    assert(!!ptr); /* Version is NULL */
+    assert(!!ptr->id); /* Version ID is NULL */
+    assert(!!ptr->id->_namespace && !!ptr->id->_path && !!ptr->id->_total); /* Version ID is Broken */
+    assert(!!ptr->versionValue); /* VersionValue for Version is NULL */
+    assert(!!tabs); /* Tabs for Version is NULL */
+    LENGTH_TABS = strlen(tabs);
+
+    idString = resourceLocationToString(ptr->id);
     if (!idString) {
         return NULL;
     }
 
-    const size_t length = 1 +
+    length = 1 +
         LENGTH_TABS + 19 + strlen(idString) + 1 +
             LENGTH_TABS + 14 + strlen(ptr->versionValue) + 1;
-    char* result = malloc((length + 1) * sizeof(char));
+    result = malloc((length + 1) * sizeof(char));
     if (!result) {
         free(idString);
         return NULL;
     }
-    snprintf(result, length + 1,
+    sprintf(result,
         "\n"
         "%sResource Location: %s\n"
         "%sVersionValue: %s\n",
-        tabs, resourceLocationToString(ptr->id),
+        tabs, idString,
         tabs, ptr->versionValue);
     free(idString);
     return result;
@@ -339,46 +367,53 @@ char* versionToString(const Version* ptr) {
 
 void freeVersion(Version* ptr)
 {
-    assert(!!ptr); // Version is NULL
+    assert(!!ptr); /* Version is NULL */
     free(ptr);
 }
 
 VersionComparator *newVersionComparator(const ResourceLocation* id,
-    const VersionComparatorResult (apply)(const Version*, const Version*))
+    VersionComparatorResult (*apply)(const Version*, const Version*))
 {
-    assert(!!id); // ID for Version Comparator is NULL
-    assert(!!id->_namespace && !!id->_path && !!id->_total); // ID for Version Comparator is Broken
-    assert(!!apply); // No comparison function for Version Comparator
-    const VersionComparator versionComparator = {id, apply};
-    VersionComparator* ptr = malloc(sizeof(*ptr));
+    VersionComparator* ptr;
+
+    assert(!!id); /* ID for Version Comparator is NULL */
+    assert(!!id->_namespace && !!id->_path && !!id->_total); /* ID for Version Comparator is Broken */
+    assert(!!apply); /* No comparison function for Version Comparator */
+    ptr = malloc(sizeof(*ptr));
     if (!ptr) return NULL;
-    memcpy(ptr, &versionComparator, sizeof(VersionComparator));
+    ptr->id = id;
+    ptr->apply = apply;
     return ptr;
 }
 
 char* internalVersionComparatorToString(const VersionComparator* ptr, const char* tabs)
 {
-    assert(!!ptr); // Version Comparator is NULL
-    assert(!!ptr->id); // Version Comparator ID is NULL
-    assert(!!ptr->id->_namespace && !!ptr->id->_path && !!ptr->id->_total); // Version Comparator ID is Broken
-    assert(!!ptr->apply); // No comparison function for Version Comparator
-    assert(!!tabs); // Tabs for Version Comparator is NULL
-    const size_t LENGTH_TABS = strlen(tabs);
+    size_t LENGTH_TABS;
+    size_t length;
+    char* idString;
+    char* result;
 
-    char* idString = resourceLocationToString(ptr->id);
+    assert(!!ptr); /* Version Comparator is NULL */
+    assert(!!ptr->id); /* Version Comparator ID is NULL */
+    assert(!!ptr->id->_namespace && !!ptr->id->_path && !!ptr->id->_total); /* Version Comparator ID is Broken */
+    assert(!!ptr->apply); /* No comparison function for Version Comparator */
+    assert(!!tabs); /* Tabs for Version Comparator is NULL */
+    LENGTH_TABS = strlen(tabs);
+
+    idString = resourceLocationToString(ptr->id);
     if (!idString) {
         return NULL;
     }
 
-    const size_t length = 1 +
+    length = 1 +
         LENGTH_TABS + 19 + strlen(idString) + 1;
 
-    char* result = malloc((length + 1) * sizeof(char));
+    result = malloc((length + 1) * sizeof(char));
     if (!result) {
         free(idString);
         return NULL;
     }
-    snprintf(result, length + 1,
+    sprintf(result,
         "\n"
         "%sResource Location: %s\n",
         tabs, idString);
@@ -392,54 +427,64 @@ char* versionComparatorToString(const VersionComparator* ptr) {
 
 void freeVersionComparator(VersionComparator* ptr)
 {
-    assert(!!ptr); // Version Comparator is NULL
+    assert(!!ptr); /* Version Comparator is NULL */
     free(ptr);
 }
 
 DependencyDict *newDependencyDict(const ResourceLocation* id)
 {
-    assert(!!id); // ID for Dependency Dict is NULL
-    assert(!!id->_namespace && !!id->_path && !!id->_total); // ID for Dependency Dict is Broken
-    const DependencyDict dependencyDict = {id, NULL, NULL};
-    DependencyDict* ptr = malloc(sizeof(*ptr));
+    DependencyDict* ptr;
+
+    assert(!!id); /* ID for Dependency Dict is NULL */
+    assert(!!id->_namespace && !!id->_path && !!id->_total); /* ID for Dependency Dict is Broken */
+    ptr = malloc(sizeof(*ptr));
     if (!ptr) {
         return NULL;
     }
-    memcpy(ptr, &dependencyDict, sizeof(DependencyDict));
+    ptr->id = id;
+    ptr->dependencyDictTop = NULL;
+    ptr->dependencyDictBottom = NULL;
     return ptr;
 }
 
 DependencyDictElement *addToDependencyDict(DependencyDict* dependencyDict, const ResourceLocation* id,
-    const Module* module, const Version* version, const VersionComparator* versionComparator, const u_int8_t flags)
+    const Module* module, const Version* version, const VersionComparator* versionComparator, const unsigned char flags)
 {
-    assert(!!dependencyDict); // Dependency Dict is NULL
-    assert(!!dependencyDict->id); // ID for Dependency Dict is NULL
-    assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); // ID for Dependency Dict is Broken;
-    assert(!!id); // ID for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!id->_namespace && !!id->_path && !!id->_total); // ID for Dependency Dict Element of Dependency Dict is Broken
-    assert(!!module); // Module for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!module->id); // ID for Module for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!module->id->_namespace && !!module->id->_path && !!module->id->_total); // ID for Module for Dependency Dict Element of Dependency Dict is Broken
-    assert(!!module->dependencyDict); // Dependency Dict listed in Module for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!module->version); // Version listed in Module for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!module->version->id); // ID for Version listed in Module for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!module->version->id->_namespace && !!module->version->id->_path && !!module->version->id->_total); // ID for Version listed in Module for Dependency Dict Element of Dependency Dict is Broken
-    assert(!!module->version->versionValue); // VersionValue for Version listed in Module for Dependency Dict Element of Dependency Dict is Broken
-    assert(!!version); // Version for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!version->id); // ID for Version for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!version->id->_namespace && !!module->version->id->_path && !!module->version->id->_total); // ID for Version for Dependency Dict Element of Dependency Dict is Broken
-    assert(!!version->versionValue); // VersionValue for Version for Dependency Dict Element of Dependency Dict is Broken
-    assert(!!versionComparator); // Version Comparator for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!versionComparator->id); // ID for Version Comparator for Dependency Dict Element of Dependency Dict is NULL
-    assert(!!versionComparator->id->_namespace && !!versionComparator->id->_path && !!versionComparator->id->_total); // ID for Version Comparator for Dependency Dict Element of Dependency Dict is Broken
-    assert(!!versionComparator->apply); // No comparison function for Version Comparator for Dependency Dict Element of Dependency Dict
-    const DependencyDictElement dependencyDictElement =
-        {id, module, version, versionComparator, flags, NULL, dependencyDict->dependencyDictTop};
-    DependencyDictElement* ptr = malloc(sizeof(*ptr));
+    DependencyDictElement* ptr;
+
+    assert(!!dependencyDict); /* Dependency Dict is NULL */
+    assert(!!dependencyDict->id); /* ID for Dependency Dict is NULL */
+    assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); /* ID for Dependency Dict is Broken; */
+    assert(!!id); /* ID for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!id->_namespace && !!id->_path && !!id->_total); /* ID for Dependency Dict Element of Dependency Dict is Broken */
+    assert(!!module); /* Module for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!module->id); /* ID for Module for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!module->id->_namespace && !!module->id->_path && !!module->id->_total); /* ID for Module for Dependency Dict Element of Dependency Dict is Broken */
+    assert(!!module->dependencyDict); /* Dependency Dict listed in Module for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!module->version); /* Version listed in Module for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!module->version->id); /* ID for Version listed in Module for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!module->version->id->_namespace && !!module->version->id->_path && !!module->version->id->_total); /* ID for Version listed in Module for Dependency Dict Element of Dependency Dict is Broken */
+    assert(!!module->version->versionValue); /* VersionValue for Version listed in Module for Dependency Dict Element of Dependency Dict is Broken */
+    assert(!!version); /* Version for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!version->id); /* ID for Version for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!version->id->_namespace && !!module->version->id->_path && !!module->version->id->_total); /* ID for Version for Dependency Dict Element of Dependency Dict is Broken */
+    assert(!!version->versionValue); /* VersionValue for Version for Dependency Dict Element of Dependency Dict is Broken */
+    assert(!!versionComparator); /* Version Comparator for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!versionComparator->id); /* ID for Version Comparator for Dependency Dict Element of Dependency Dict is NULL */
+    assert(!!versionComparator->id->_namespace && !!versionComparator->id->_path && !!versionComparator->id->_total); /* ID for Version Comparator for Dependency Dict Element of Dependency Dict is Broken */
+    assert(!!versionComparator->apply); /* No comparison function for Version Comparator for Dependency Dict Element of Dependency Dict */
+    ptr = malloc(sizeof(*ptr));
     if (!ptr) {
         return NULL;
     }
-    memcpy(ptr, &dependencyDictElement, sizeof(DependencyDictElement));
+    ptr->id = id;
+    ptr->dependency = module;
+    ptr->version = version;
+    ptr->versionComparator = versionComparator;
+    /* flags is const-qualified, but ptr points to freshly allocated storage. */
+    *(unsigned char*) &ptr->flags = flags;
+    ptr->nextElement = NULL;
+    ptr->previousElement = dependencyDict->dependencyDictTop;
     if (!dependencyDict->dependencyDictBottom)
     {
         dependencyDict->dependencyDictBottom = ptr;
@@ -454,12 +499,15 @@ DependencyDictElement *addToDependencyDict(DependencyDict* dependencyDict, const
 
 void removeFromDependencyDictAndFree(DependencyDict* dependencyDict, DependencyDictElement* ptr)
 {
-    assert(!!dependencyDict); // Dependency Dict is NULL
-    assert(!!dependencyDict->id); // ID of Dependency Dict is NULL
-    assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); // ID of Dependency Dict is Broken
-    assert(!!ptr); // Dependency Dict Element to Remove is NULL
-    DependencyDictElement* next = ptr->nextElement;
-    DependencyDictElement* prev = ptr->previousElement;
+    DependencyDictElement* next;
+    DependencyDictElement* prev;
+
+    assert(!!dependencyDict); /* Dependency Dict is NULL */
+    assert(!!dependencyDict->id); /* ID of Dependency Dict is NULL */
+    assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); /* ID of Dependency Dict is Broken */
+    assert(!!ptr); /* Dependency Dict Element to Remove is NULL */
+    next = ptr->nextElement;
+    prev = ptr->previousElement;
     if (next)
     {
         next->previousElement=prev;
@@ -482,31 +530,43 @@ void removeFromDependencyDictAndFree(DependencyDict* dependencyDict, DependencyD
 char* internalDependencyDictToString(const DependencyDict* ptr, const char* tabs,
     const void** ignored, const size_t ignoredLength)
 {
-    assert(!!ptr); // Dependency Dict is NULL
-    assert(!!ptr->id); // Dependency Dict ID is NULL
-    assert(!!ptr->id->_total); // Dependency Dict ID is Broken
-    assert(!!tabs); // Tabs for Dependency Dict is NULL
-    const size_t LENGTH_TABS = strlen(tabs);
-    char* subTab = malloc((LENGTH_TABS + 1 + 1) * sizeof(char));
-    if (!subTab) return NULL;
-    snprintf(subTab, LENGTH_TABS + 1 + 1, "%s\t", tabs);
+    size_t LENGTH_TABS;
+    size_t length;
+    size_t newIgnoredLength;
+    const void** newIgnored;
+    int dependencyDictBottomNull;
+    int dependencyDictTopNull;
+    char* subTab;
+    char* idString;
+    char* dependencyDictBottomString;
+    char* dependencyDictTopString;
+    char* result;
 
-    char* idString = resourceLocationToString(ptr->id);
+    assert(!!ptr); /* Dependency Dict is NULL */
+    assert(!!ptr->id); /* Dependency Dict ID is NULL */
+    assert(!!ptr->id->_total); /* Dependency Dict ID is Broken */
+    assert(!!tabs); /* Tabs for Dependency Dict is NULL */
+    LENGTH_TABS = strlen(tabs);
+    subTab = malloc((LENGTH_TABS + 1 + 1) * sizeof(char));
+    if (!subTab) return NULL;
+    sprintf(subTab, "%s\t", tabs);
+
+    idString = resourceLocationToString(ptr->id);
     if (!idString) {
         free(subTab);
         return NULL;
     }
     if (pointerInPointerArray(ptr, ignored, ignoredLength)) {
-        const size_t length = 1 +
+        length = 1 +
         LENGTH_TABS + 19 + strlen(idString) + 1;
 
-        char* result = malloc((length + 1) * sizeof(char));
+        result = malloc((length + 1) * sizeof(char));
         if (!result) {
             free(subTab);
             free(idString);
             return NULL;
         }
-        snprintf(result, length + 1,
+        sprintf(result,
             "\n"
             "%sResource Location: %s\n",
             tabs, idString
@@ -515,18 +575,20 @@ char* internalDependencyDictToString(const DependencyDict* ptr, const char* tabs
         free(subTab);
         return result;
     }
-    const size_t newIgnoredLength = ignoredLength + 1;
-    const void** newIgnored = malloc(newIgnoredLength * sizeof(const void*));
+    newIgnoredLength = ignoredLength + 1;
+    newIgnored = malloc(newIgnoredLength * sizeof(const void*));
     if (!newIgnored) {
         free(subTab);
         free(idString);
         return NULL;
     }
-    memcpy(newIgnored, ignored, ignoredLength * sizeof(const void*));
+    if (ignoredLength > 0) {
+        memcpy(newIgnored, ignored, ignoredLength * sizeof(const void*));
+    }
     newIgnored[ignoredLength] = ptr;
 
-    const bool dependencyDictBottomNull = ptr->dependencyDictBottom == NULL;
-    char* dependencyDictBottomString =
+    dependencyDictBottomNull = ptr->dependencyDictBottom == NULL;
+    dependencyDictBottomString =
          dependencyDictBottomNull ? "NULL" :
             internalDependencyDictElementToString(ptr->dependencyDictBottom, subTab, newIgnored, newIgnoredLength);
     if (!dependencyDictBottomString) {
@@ -535,33 +597,36 @@ char* internalDependencyDictToString(const DependencyDict* ptr, const char* tabs
         free(newIgnored);
         return NULL;
     }
-    const bool dependencyDictTopNull = ptr->dependencyDictTop == NULL;
-    char* dependencyDictTopString =
+    dependencyDictTopNull = ptr->dependencyDictTop == NULL;
+    dependencyDictTopString =
          dependencyDictTopNull ? "NULL" :
             internalDependencyDictElementToString(ptr->dependencyDictTop, subTab, newIgnored, newIgnoredLength);
     if (!dependencyDictTopString) {
         free(subTab);
         free(idString);
         free(newIgnored);
-        free(dependencyDictBottomString);
+        if (!dependencyDictBottomNull)
+            free(dependencyDictBottomString);
         return NULL;
     }
 
-    const size_t length = 1 +
+    length = 1 +
         LENGTH_TABS + 19 + strlen(idString) + 1 +
         LENGTH_TABS + 24 + strlen(dependencyDictBottomString) + 1 +
         LENGTH_TABS + 21 + strlen(dependencyDictTopString) + 1;
 
-    char* result = malloc((length + 1) * sizeof(char));
+    result = malloc((length + 1) * sizeof(char));
     if (!result) {
         free(subTab);
         free(idString);
         free(newIgnored);
-        free(dependencyDictBottomString);
-        free(dependencyDictTopString);
+        if (!dependencyDictBottomNull)
+            free(dependencyDictBottomString);
+        if (!dependencyDictTopNull)
+            free(dependencyDictTopString);
         return NULL;
     }
-    snprintf(result, length + 1,
+    sprintf(result,
         "\n"
         "%sResource Location: %s\n"
         "%sDependency Dict Bottom: %s\n"
@@ -588,80 +653,98 @@ char* dependencyDictToString(const DependencyDict* ptr)
 char* internalDependencyDictElementToString(const DependencyDictElement* ptr, const char* tabs,
     const void** ignored, const size_t ignoredLength)
 {
-    assert(!!ptr); // Dependency Dict Element is NULL
-    assert(!!ptr->id); // Dependency Dict Element ID is NULL
-    assert(!!ptr->id->_namespace && !!ptr->id->_path && !!ptr->id->_total); // Dependency Dict Element ID is Broken
-    assert(!!ptr->dependency); // Module for Dependency Dict Element is NULL
-    assert(!!ptr->dependency->id); // ID for Module for Dependency Dict Element is NULL
-    assert(!!ptr->dependency->id->_namespace && !!ptr->dependency->id->_path && !!ptr->dependency->id->_total); // ID for Module for Dependency Dict Element is Broken
-    assert(!!ptr->dependency->dependencyDict); // Dependency Dict listed in Module for Dependency Dict Element is NULL
-    assert(!!ptr->dependency->version); // Version listed in Module for Dependency Dict Element is NULL
-    assert(!!ptr->dependency->version->id); // ID for Version listed in Module for Dependency Dict Element is NULL
+    size_t LENGTH_TABS;
+    size_t length;
+    size_t newIgnoredLength;
+    const void** newIgnored;
+    int nextElementNull;
+    int previousElementNull;
+    char* subTab;
+    char* idString;
+    char* versionString;
+    char* dependencyString;
+    char* versionComparatorString;
+    char* nextElementString;
+    char* previousElementString;
+    char* result;
+
+    assert(!!ptr); /* Dependency Dict Element is NULL */
+    assert(!!ptr->id); /* Dependency Dict Element ID is NULL */
+    assert(!!ptr->id->_namespace && !!ptr->id->_path && !!ptr->id->_total); /* Dependency Dict Element ID is Broken */
+    assert(!!ptr->dependency); /* Module for Dependency Dict Element is NULL */
+    assert(!!ptr->dependency->id); /* ID for Module for Dependency Dict Element is NULL */
+    assert(!!ptr->dependency->id->_namespace && !!ptr->dependency->id->_path && !!ptr->dependency->id->_total); /* ID for Module for Dependency Dict Element is Broken */
+    assert(!!ptr->dependency->dependencyDict); /* Dependency Dict listed in Module for Dependency Dict Element is NULL */
+    assert(!!ptr->dependency->version); /* Version listed in Module for Dependency Dict Element is NULL */
+    assert(!!ptr->dependency->version->id); /* ID for Version listed in Module for Dependency Dict Element is NULL */
     assert(!!ptr->dependency->version->id->_namespace && !!ptr->dependency->version->id->_path
-        && !!ptr->dependency->version->id->_total); // ID for Version listed in Module for Dependency Dict Element is Broken
-    assert(!!ptr->dependency->version->versionValue); // VersionValue for Version listed in Module for Dependency Dict Element is Broken
-    assert(!!ptr->version); // Version for Dependency Dict Element is NULL
-    assert(!!ptr->version->id); // ID for Version for Dependency Dict Element is NULL
-    assert(!!ptr->version->id->_namespace && !!ptr->version->id->_path && !!ptr->version->id->_total); // ID for Version for Dependency Dict Element is Broken
-    assert(!!ptr->version->versionValue); // VersionValue for Version for Dependency Dict Element is Broken
-    assert(!!ptr->versionComparator); // Version Comparator for Dependency Dict Element is NULL
-    assert(!!ptr->versionComparator->id); // ID for Version Comparator for Dependency Dict Element is NULL
+        && !!ptr->dependency->version->id->_total); /* ID for Version listed in Module for Dependency Dict Element is Broken */
+    assert(!!ptr->dependency->version->versionValue); /* VersionValue for Version listed in Module for Dependency Dict Element is Broken */
+    assert(!!ptr->version); /* Version for Dependency Dict Element is NULL */
+    assert(!!ptr->version->id); /* ID for Version for Dependency Dict Element is NULL */
+    assert(!!ptr->version->id->_namespace && !!ptr->version->id->_path && !!ptr->version->id->_total); /* ID for Version for Dependency Dict Element is Broken */
+    assert(!!ptr->version->versionValue); /* VersionValue for Version for Dependency Dict Element is Broken */
+    assert(!!ptr->versionComparator); /* Version Comparator for Dependency Dict Element is NULL */
+    assert(!!ptr->versionComparator->id); /* ID for Version Comparator for Dependency Dict Element is NULL */
     assert(!!ptr->versionComparator->id->_namespace && !!ptr->versionComparator->id->_path
-        && !!ptr->versionComparator->id->_total); // ID for Version Comparator for Dependency Dict Element is Broken
+        && !!ptr->versionComparator->id->_total); /* ID for Version Comparator for Dependency Dict Element is Broken */
     assert(!!ptr->versionComparator->id->_namespace && !!ptr->versionComparator->id->_path
-        && !!ptr->versionComparator->id->_total); // No comparison function for Version Comparator for Dependency Dict Element
-    assert(!!tabs); // Tabs for Dependency Dict Element is NULL
-    const size_t LENGTH_TABS = strlen(tabs);
-    char* subTab = malloc((LENGTH_TABS + 1 + 1) * sizeof(char));
+        && !!ptr->versionComparator->id->_total); /* No comparison function for Version Comparator for Dependency Dict Element */
+    assert(!!tabs); /* Tabs for Dependency Dict Element is NULL */
+    LENGTH_TABS = strlen(tabs);
+    subTab = malloc((LENGTH_TABS + 1 + 1) * sizeof(char));
     if (!subTab) {
         return NULL;
     }
-    snprintf(subTab, LENGTH_TABS + 1 + 1, "%s\t", tabs);
+    sprintf(subTab, "%s\t", tabs);
 
-    char* idString = resourceLocationToString(ptr->id);
+    idString = resourceLocationToString(ptr->id);
     if (!idString) {
         free(subTab);
         return NULL;
     }
-    char* versionString = internalVersionToString(ptr->version, subTab);
+    versionString = internalVersionToString(ptr->version, subTab);
     if (!versionString) {
         free(subTab);
         free(idString);
         return NULL;
     }
     if (pointerInPointerArray(ptr, ignored, ignoredLength)) {
-        const size_t length = 1 +
+        length = 1 +
         LENGTH_TABS + 19 + strlen(idString) + 1;
 
-        char* result = malloc(length * sizeof(char));
+        result = malloc((length + 1) * sizeof(char));
         if (!result) {
             free(subTab);
             free(idString);
             free(versionString);
             return NULL;
         }
-        snprintf(result, length,
+        sprintf(result,
             "\n"
             "%sResource Location: %s\n",
             tabs, idString
             );
         free(idString);
         free(subTab);
+        free(versionString);
         return result;
     }
 
-    const size_t newIgnoredLength = ignoredLength + 1;
-    const void** newIgnored = malloc(newIgnoredLength * sizeof(const void*));
+    newIgnoredLength = ignoredLength + 1;
+    newIgnored = malloc(newIgnoredLength * sizeof(const void*));
     if (!newIgnored) {
         free(subTab);
         free(idString);
         free(versionString);
         return NULL;
     }
-    memcpy(newIgnored, ignored, ignoredLength * sizeof(const void*));
+    if (ignoredLength > 0) {
+        memcpy(newIgnored, ignored, ignoredLength * sizeof(const void*));
+    }
     newIgnored[ignoredLength] = ptr;
 
-    char* dependencyString = internalModuleToString(ptr->dependency, subTab, newIgnored, newIgnoredLength);
+    dependencyString = internalModuleToString(ptr->dependency, subTab, newIgnored, newIgnoredLength);
     if (!dependencyString) {
         free(subTab);
         free(idString);
@@ -669,7 +752,7 @@ char* internalDependencyDictElementToString(const DependencyDictElement* ptr, co
         free(newIgnored);
         return NULL;
     }
-    char* versionComparatorString = internalVersionComparatorToString(ptr->versionComparator, subTab);
+    versionComparatorString = internalVersionComparatorToString(ptr->versionComparator, subTab);
     if (!versionComparatorString) {
         free(subTab);
         free(idString);
@@ -678,8 +761,8 @@ char* internalDependencyDictElementToString(const DependencyDictElement* ptr, co
         free(dependencyString);
         return NULL;
     }
-    const bool nextElementNull = ptr->nextElement == NULL;
-    char* nextElementString = nextElementNull ? "NULL" :
+    nextElementNull = ptr->nextElement == NULL;
+    nextElementString = nextElementNull ? "NULL" :
     internalDependencyDictElementToString(ptr->nextElement, subTab, newIgnored, newIgnoredLength);
     if (!nextElementString) {
         free(subTab);
@@ -690,8 +773,8 @@ char* internalDependencyDictElementToString(const DependencyDictElement* ptr, co
         free(versionComparatorString);
         return NULL;
     }
-    const bool previousElementNull = ptr->previousElement == NULL;
-    char* previousElementString = previousElementNull ? "NULL" :
+    previousElementNull = ptr->previousElement == NULL;
+    previousElementString = previousElementNull ? "NULL" :
     internalDependencyDictElementToString(ptr->previousElement, subTab, newIgnored, newIgnoredLength);
     if (!previousElementString) {
         free(subTab);
@@ -700,20 +783,21 @@ char* internalDependencyDictElementToString(const DependencyDictElement* ptr, co
         free(newIgnored);
         free(dependencyString);
         free(versionComparatorString);
-        free(nextElementString);
+        if (!nextElementNull)
+            free(nextElementString);
         return NULL;
     }
 
-    const size_t length = 1 +
+    length = 1 +
         LENGTH_TABS + 19 + strlen(idString) + 1 +
         LENGTH_TABS + 12 + strlen(dependencyString) + 1 +
-        LENGTH_TABS + 12 + strlen(versionString) + 1 +
+        LENGTH_TABS + 9 + strlen(versionString) + 1 +
         LENGTH_TABS + 20 + strlen(versionComparatorString) + 1 +
         LENGTH_TABS + 7 + MAX_LENGTH_NUMBER + 1 +
         LENGTH_TABS + 14 + strlen(nextElementString) + 1 +
         LENGTH_TABS + 18 + strlen(previousElementString) + 1;
 
-    char* result = malloc((length + 1) * sizeof(char));
+    result = malloc((length + 1) * sizeof(char));
     if (!result) {
         free(subTab);
         free(idString);
@@ -721,11 +805,13 @@ char* internalDependencyDictElementToString(const DependencyDictElement* ptr, co
         free(newIgnored);
         free(dependencyString);
         free(versionComparatorString);
-        free(nextElementString);
-        free(previousElementString);
+        if (!nextElementNull)
+            free(nextElementString);
+        if (!previousElementNull)
+            free(previousElementString);
         return NULL;
     }
-    snprintf(result, length + 1,
+    sprintf(result,
         "\n"
         "%sResource Location: %s\n"
         "%sDependency: %s\n"
@@ -738,7 +824,7 @@ char* internalDependencyDictElementToString(const DependencyDictElement* ptr, co
         tabs, dependencyString,
         tabs, versionString,
         tabs, versionComparatorString,
-        tabs, ptr->flags,
+        tabs, (int) ptr->flags,
         tabs, nextElementString,
         tabs, previousElementString
         );
@@ -762,6 +848,6 @@ char* dependencyDictElementToString(const DependencyDictElement* ptr)
 
 void freeDependencyDict(DependencyDict* ptr)
 {
-    assert(ptr); // Dependency Dict is NULL
+    assert(ptr); /* Dependency Dict is NULL */
     free(ptr);
 }

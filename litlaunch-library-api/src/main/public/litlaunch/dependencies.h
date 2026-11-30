@@ -16,9 +16,10 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
-#pragma once
+#ifndef LITLAUNCH_DEPENDENCIES_H
+#define LITLAUNCH_DEPENDENCIES_H
 
-#include <sys/types.h>
+#include <stddef.h>
 
 #include "location.h"
 
@@ -46,56 +47,56 @@ typedef struct VersionStruct Version;
 
 typedef struct VersionComparatorStruct {
     const ResourceLocation *id;
-    const VersionComparatorResult (*apply)(const Version*, const Version*);
+    VersionComparatorResult (*apply)(const Version*, const Version*);
 } VersionComparator;
 
 typedef const char* VersionValue;
 
-typedef struct VersionStruct
+struct VersionStruct
 {
     const ResourceLocation *id;
     const VersionValue versionValue;
-} Version;
+};
 
 typedef struct DependencyDictStruct DependencyDict;
 
 typedef struct ModuleStruct Module;
 
-typedef struct ModuleStruct
+struct ModuleStruct
 {
     const ResourceLocation *id;
     const Version *version;
     const DependencyDict *dependencyDict;
     const Module* next;
     const Module* prev;
-} Module;
+};
 
 typedef struct DependencyDictElementStruct DependencyDictElement;
 
-typedef struct DependencyDictElementStruct
+struct DependencyDictElementStruct
 {
     const ResourceLocation *id;
     const Module *dependency;
     const Version *version;
     const VersionComparator *versionComparator;
-    const u_int8_t flags;
+    const unsigned char flags;
     DependencyDictElement* nextElement;
     DependencyDictElement* previousElement;
-} DependencyDictElement;
+};
 
-typedef struct DependencyDictStruct
+struct DependencyDictStruct
 {
     const ResourceLocation *id;
     DependencyDictElement *dependencyDictTop;
     DependencyDictElement *dependencyDictBottom;
-} DependencyDict;
+};
 
 VersionComparatorResult comparePrereleases(const char* inputPrerelease, const char* comparisonPrerelease,
     size_t inputPrereleaseLength, size_t comparisonPrereleaseLength);
-const VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* comparison);
-extern const VersionComparator* getSemver2_0_0Comparator();
-void initVersionComparators();
-void freeVersionComparators();
+VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* comparison);
+extern const VersionComparator* getSemver2_0_0Comparator(void);
+void initVersionComparators(void);
+void freeVersionComparators(void);
 
 extern Module *newModule(const ResourceLocation* id, const Version* version, const DependencyDict* dependencyDict);
 extern char* moduleToString(const Module* ptr);
@@ -109,7 +110,7 @@ char* internalVersionToString(const Version* ptr, const char* tabs);
 extern void freeVersion(Version* ptr);
 
 extern VersionComparator *newVersionComparator(const ResourceLocation* id,
-    const VersionComparatorResult (apply)(const Version*, const Version*));
+    VersionComparatorResult (*apply)(const Version*, const Version*));
 extern char* versionComparatorToString(const VersionComparator* ptr);
 char* internalVersionComparatorToString(const VersionComparator* ptr, const char* tabs);
 extern void freeVersionComparator(VersionComparator* ptr);
@@ -117,7 +118,7 @@ extern void freeVersionComparator(VersionComparator* ptr);
 extern DependencyDict *newDependencyDict(const ResourceLocation* id);
 extern DependencyDictElement *addToDependencyDict(DependencyDict* dependencyDict,
     const ResourceLocation* id, const Module* module, const Version* version,
-    const VersionComparator* versionComparator, u_int8_t flags);
+    const VersionComparator* versionComparator, unsigned char flags);
 extern void removeFromDependencyDictAndFree(DependencyDict* dependencyDict, DependencyDictElement* ptr);
 extern char* dependencyDictToString(const DependencyDict* ptr);
 char* internalDependencyDictToString(const DependencyDict* ptr, const char* tabs,
@@ -126,3 +127,5 @@ extern char* dependencyDictElementToString(const DependencyDictElement* ptr);
 char* internalDependencyDictElementToString(const DependencyDictElement* ptr, const char* tabs,
     const void** ignored, size_t ignoredLength);
 extern void freeDependencyDict(DependencyDict* ptr);
+
+#endif /* LITLAUNCH_DEPENDENCIES_H */
