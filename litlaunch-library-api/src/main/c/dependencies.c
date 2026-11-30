@@ -126,6 +126,13 @@ const VersionComparator* getSemVer2_0_0Comparator(void) {
     return SEMVER2_0_0_COMPARATOR;
 }
 
+VersionComparatorResult applyVersionComparator(const VersionComparator* comparator,
+    const Version* required, const Version* actual)
+{
+    assert(!!comparator && !!comparator->apply);
+    return comparator->apply(required, actual);
+}
+
 void initVersionComparators(void) {
     SEMVER2_0_0_LOCATION = (ResourceLocation*) newResourceLocation(litLaunchNamespace, "semver2_0_0_location");
     SEMVER2_0_0_COMPARATOR = newVersionComparator(SEMVER2_0_0_LOCATION, &semVer2_0_0Apply);

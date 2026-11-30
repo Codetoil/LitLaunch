@@ -93,6 +93,8 @@ struct DependencyDictStruct
 
 VersionComparatorResult semVer2_0_0Apply(const Version* input, const Version* comparison);
 extern const VersionComparator* getSemVer2_0_0Comparator(void);
+extern VersionComparatorResult applyVersionComparator(const VersionComparator* comparator,
+    const Version* required, const Version* actual);
 void initVersionComparators(void);
 void freeVersionComparators(void);
 

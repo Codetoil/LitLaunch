@@ -37,7 +37,7 @@ static Module *initLibraryApiTests(const Module* apiModule)
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests_api_dependency_dict_element");
     const ResourceLocation *apiVersionLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
-    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.6");
+    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.7");
     addToDependencyDict(dependencyDict, apiDependencyDictElementLocation, apiModule,
         apiVersion, getSemVer2_0_0Comparator(), STATIC_DEP | REQUIRED_DEP);
     return newModule(moduleLocation, version, dependencyDict);
@@ -81,7 +81,9 @@ int main(void)
         i != NULL;
         i = i->nextElement) {
         enum EnumVersionComparatorResult comparatorResult;
-        if ((comparatorResult = i->versionComparator->apply(i->version, i->dependency->version)) != VERSION_MATCH) {
+        if ((comparatorResult =
+            applyVersionComparator(i->versionComparator, i->version, i->dependency->version))
+            != VERSION_MATCH) {
             const char* comparatorResultString;
             switch (comparatorResult) {
                 case VERSION_MATCH:
