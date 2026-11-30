@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(litlaunch-library-api VERSION 0.2.7.1 LANGUAGES C)
+project(litlaunch-library-api VERSION 0.2.7.2 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -49,7 +49,7 @@ add_custom_command(TARGET litlaunch-library-api POST_BUILD
 
 if(EMSCRIPTEN)
     # A static archive can't carry an export list, so link the library into a
-    # standalone .js/.wasm module whose exports are every extern function declared in
+    # standalone ES module (.mjs) + .wasm whose exports are every extern function declared in
     # src/main/public. The list is regenerated from the headers at build time.
     file(GLOB_RECURSE LITLAUNCH_PUBLIC_HEADERS CONFIGURE_DEPENDS
             "${PROJECT_SOURCE_DIR}/src/main/public/*.h")
@@ -74,13 +74,14 @@ if(EMSCRIPTEN)
     set_target_properties(
             litlaunch-library-api-wasm
             PROPERTIES
-                SUFFIX ".js"
+                SUFFIX ".mjs"
                 LINK_DEPENDS "${LITLAUNCH_EXPORTS_FILE}"
                 OUTPUT_NAME "litlaunch-library-api-${LITLAUNCH_LIBRARY_API_VERSION}${LITLAUNCH_PLATFORM_SUFFIX}"
     )
     target_link_options(litlaunch-library-api-wasm PRIVATE
             "--no-entry"
             "-sMODULARIZE=1"
+            "-sEXPORT_ES6=1"
             "-sEXPORT_NAME=LitLaunchLibraryApi"
             "-sALLOW_MEMORY_GROWTH=1"
             "-sEXPORTED_FUNCTIONS=@${LITLAUNCH_EXPORTS_FILE}"
@@ -95,6 +96,60 @@ if(EMSCRIPTEN)
                 "$<TARGET_FILE_DIR:litlaunch-library-api-wasm>/$<TARGET_FILE_BASE_NAME:litlaunch-library-api-wasm>.wasm"
                 "${PROJECT_SOURCE_DIR}/../builds/$<TARGET_FILE_BASE_NAME:litlaunch-library-api-wasm>.wasm"
             COMMENT "Copying wasm module to output directory")
+
+    # npm package, staged next to the wasm module as <target dir>/npm. The tweak
+    # goes in a prerelease tag rather than build metadata (+tweak.N), because npm
+    # ignores build metadata and tweak-only changes couldn't be published.
+    set(LITLAUNCH_NPM_VERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}-tweak.${PROJECT_VERSION_TWEAK}")
+    set(LITLAUNCH_NPM_DIR "$<TARGET_FILE_DIR:litlaunch-library-api-wasm>/npm")
+    configure_file(npm/package.json.in "${CMAKE_CURRENT_BINARY_DIR}/npm-package.json.in" @ONLY)
+    file(GENERATE
+            OUTPUT "${LITLAUNCH_NPM_DIR}/package.json"
+            INPUT "${CMAKE_CURRENT_BINARY_DIR}/npm-package.json.in")
+
+    add_custom_command(TARGET litlaunch-library-api-wasm POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${LITLAUNCH_NPM_DIR}"
+            COMMAND "${CMAKE_COMMAND}" -E copy
+                "$<TARGET_FILE:litlaunch-library-api-wasm>"
+                "$<TARGET_FILE_DIR:litlaunch-library-api-wasm>/$<TARGET_FILE_BASE_NAME:litlaunch-library-api-wasm>.wasm"
+                "${PROJECT_SOURCE_DIR}/npm/index.d.mts"
+                "${PROJECT_SOURCE_DIR}/../LICENSE.md"
+                "${PROJECT_SOURCE_DIR}/../LICENSE-C-SEMVER"
+                "${LITLAUNCH_NPM_DIR}"
+            COMMENT "Staging npm package")
+
+    find_program(LITLAUNCH_NPM_EXECUTABLE npm)
+    if(LITLAUNCH_NPM_EXECUTABLE)
+        # Packed on every build (when its inputs change) and copied to builds/.
+        set(LITLAUNCH_NPM_TARBALL "${PROJECT_SOURCE_DIR}/../builds/litlaunch-library-api-${LITLAUNCH_LIBRARY_API_VERSION}${LITLAUNCH_PLATFORM_SUFFIX}.tgz")
+        add_custom_command(
+                OUTPUT "${LITLAUNCH_NPM_TARBALL}"
+                COMMAND "${LITLAUNCH_NPM_EXECUTABLE}" pack --pack-destination "${CMAKE_CURRENT_BINARY_DIR}"
+                COMMAND "${CMAKE_COMMAND}" -E copy
+                    "${CMAKE_CURRENT_BINARY_DIR}/litlaunch-library-api-${LITLAUNCH_NPM_VERSION}.tgz"
+                    "${LITLAUNCH_NPM_TARBALL}"
+                WORKING_DIRECTORY "${LITLAUNCH_NPM_DIR}"
+                DEPENDS
+                    litlaunch-library-api-wasm
+                    "${LITLAUNCH_NPM_DIR}/package.json"
+                    "${PROJECT_SOURCE_DIR}/npm/index.d.mts"
+                    "${PROJECT_SOURCE_DIR}/../LICENSE.md"
+                    "${PROJECT_SOURCE_DIR}/../LICENSE-C-SEMVER"
+                COMMENT "Packing npm package into builds/"
+                VERBATIM)
+        add_custom_target(litlaunch-library-api-npm-pack ALL DEPENDS "${LITLAUNCH_NPM_TARBALL}")
+    endif()
+
+    # Import the staged package from Node the way a consumer would.
+    if(CMAKE_CROSSCOMPILING_EMULATOR)
+        set(LITLAUNCH_NODE ${CMAKE_CROSSCOMPILING_EMULATOR})
+    else()
+        find_program(LITLAUNCH_NODE node)
+    endif()
+    if(LITLAUNCH_NODE)
+        add_test(NAME litlaunch-library-api-npm-smoke-test
+                COMMAND ${LITLAUNCH_NODE} "${PROJECT_SOURCE_DIR}/npm/smoke-test.mjs" "${LITLAUNCH_NPM_DIR}")
+    endif()
 endif()
 
 enable_testing()

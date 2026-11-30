@@ -1,0 +1,36 @@
+{
+  "name": "litlaunch-library-api",
+  "version": "@LITLAUNCH_NPM_VERSION@",
+  "description": "WebAssembly build of the LitLaunch library API.",
+  "license": "GPL-3.0-or-later",
+  "author": "Angelina Michalek (Codetoil)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Codetoil/LitLaunch.git",
+    "directory": "litlaunch-library-api"
+  },
+  "type": "module",
+  "main": "./$<TARGET_FILE_NAME:litlaunch-library-api-wasm>",
+  "types": "./index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./index.d.mts",
+      "default": "./$<TARGET_FILE_NAME:litlaunch-library-api-wasm>"
+    },
+    "./wasm": "./$<TARGET_FILE_BASE_NAME:litlaunch-library-api-wasm>.wasm",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "$<TARGET_FILE_NAME:litlaunch-library-api-wasm>",
+    "$<TARGET_FILE_BASE_NAME:litlaunch-library-api-wasm>.wasm",
+    "index.d.mts",
+    "LICENSE.md",
+    "LICENSE-C-SEMVER"
+  ],
+  "keywords": [
+    "litlaunch",
+    "wasm",
+    "webassembly",
+    "emscripten"
+  ]
+}
