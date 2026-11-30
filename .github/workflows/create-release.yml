@@ -4,17 +4,16 @@ name: Create Debug Release
 on:
   workflow_dispatch
 
+permissions:
+  contents: read
+
 jobs:
-  create-debug-release:
+  version:
     runs-on: ubuntu-26.04
-
-    permissions:
-      contents: write
-
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       # Mirrors LITLAUNCH_LIBRARY_API_VERSION in litlaunch-library-api/CMakeLists.txt:
       # project(... VERSION MAJOR.MINOR.PATCH.TWEAK ...) -> MAJOR.MINOR.PATCH+tweak.TWEAK
@@ -32,13 +31,37 @@ jobs:
           echo "Detected version: $version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+  # Builds run inside this workflow (reusable workflows), because a release
+  # created with GITHUB_TOKEN does not trigger other workflows' `release` events.
+  native:
+    uses: ./.github/workflows/cmake-build-native.yml
+
+  emscripten:
+    uses: ./.github/workflows/cmake-build-emscripten.yml
+
+  release:
+    needs: [version, native, emscripten]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ steps.version.outputs.version }}
-          name: ${{ steps.version.outputs.version }}
+          tag_name: ${{ needs.version.outputs.version }}
+          name: ${{ needs.version.outputs.version }}
           generate_release_notes: true
           draft: false
           prerelease: true
           target_commitish: ${{ github.sha }}
+          fail_on_unmatched_files: true
           token: ${{ github.token }}
+          files: |
+            dist/*/*.a
+            dist/*/*.js
+            dist/*/*.wasm
+            dist/*/test/litlaunch-library-api-tests-*

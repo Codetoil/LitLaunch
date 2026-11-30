@@ -2,10 +2,10 @@ name: CMake Build Native
 
 on:
   push:
-    branches:
-      - main
-  release:
-    types: [ published ]
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_call:
 
 permissions:
   contents: read
@@ -36,14 +36,5 @@ jobs:
         with:
           name: litlaunch-${{ matrix.os }}-${{ matrix.build_preset }}
           path: |
-            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.a
-            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/test/litlaunch-library-api-tests-*
-
-      - name: Publish
-        uses: softprops/action-gh-release@v3
-        if: github.ref_type == 'tag'
-        with:
-          name: litlaunch-VERSION-${{ matrix.os }}-${{ matrix.build_preset }}
-          files: |
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.a
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/test/litlaunch-library-api-tests-*

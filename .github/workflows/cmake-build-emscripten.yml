@@ -2,10 +2,10 @@ name: CMake Build Emscripten
 
 on:
   push:
-    branches:
-      - main
-  release:
-    types: [ published ]
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_call:
 
 permissions:
   contents: read
@@ -38,22 +38,10 @@ jobs:
       - name: Test
         run: ctest --preset "${{ matrix.build_preset }}"
 
-
       - uses: actions/upload-artifact@v7
         with:
           name: litlaunch-${{ matrix.build_preset }}
           path: |
-            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.a
-            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.js
-            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.wasm
-            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/npm/
-
-      - name: Publish
-        uses: softprops/action-gh-release@v3
-        if: github.ref_type == 'tag'
-        with:
-          name: litlaunch-VERSION-${{ matrix.build_preset }}
-          files: |
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.a
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.js
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.wasm
