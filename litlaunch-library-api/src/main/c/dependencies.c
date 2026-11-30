@@ -36,34 +36,44 @@ static VersionComparator* SEMVER2_0_0_COMPARATOR;
 static Module *moduleRegistryTop = NULL;
 static Module *moduleRegistryBottom = NULL;
 
-VersionComparatorResult comparePrereleases(const char* inputPrerelease, const char* comparisonPrerelease,
-    const size_t inputPrereleaseLength, const size_t comparisonPrereleaseLength) {
-    VersionComparatorResult result = VERSION_INVALID;
-    size_t i;
-    for (i = 0;
-        i < (inputPrereleaseLength < comparisonPrereleaseLength ?
-            inputPrereleaseLength : comparisonPrereleaseLength); i++) {
-        const char inputPrereleaseChar = inputPrerelease[i];
-        const char comparisonPrereleaseChar = comparisonPrerelease[i];
-        if (inputPrereleaseChar < comparisonPrereleaseChar) {
-            result = VERSION_REQUIRED_OLDER;
-        } else if (inputPrereleaseChar > comparisonPrereleaseChar) {
-            result = VERSION_REQUIRED_NEWER;
-        }
-    }
-    if (result == VERSION_INVALID) {
-        if (inputPrereleaseLength < comparisonPrereleaseLength) {
-            result = VERSION_REQUIRED_OLDER;
-        } else if (inputPrereleaseLength > comparisonPrereleaseLength) {
-            result = VERSION_REQUIRED_NEWER;
-        } else {
-            result = VERSION_MATCH;
-        }
-    }
-    return result;
+static int isNumericIdentifier(const char* s, size_t n) {
+    size_t k;
+    if (n == 0) return 0;
+    for (k = 0; k < n; k++) if (s[k] < '0' || s[k] > '9') return 0;
+    return 1;
 }
 
-VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* comparison) {
+static VersionComparatorResult compareSemVer2_0_0Prereleases(const char* a, const char* b,
+    const size_t aLen, const size_t bLen) {
+    size_t ai = 0, bi = 0;
+    while (ai < aLen && bi < bLen) {
+        size_t ae = ai, be = bi, an, bn;
+        int aNum, bNum, c;
+        while (ae < aLen && a[ae] != '.') ae++;
+        while (be < bLen && b[be] != '.') be++;
+        an = ae - ai; bn = be - bi;
+        aNum = isNumericIdentifier(a + ai, an);
+        bNum = isNumericIdentifier(b + bi, bn);
+        if (aNum && bNum) {
+            /* No leading zeros in SemVer, so a longer numeral is a larger number. */
+            if (an != bn) return an < bn ? VERSION_REQUIRED_OLDER : VERSION_REQUIRED_NEWER;
+            c = memcmp(a + ai, b + bi, an);
+        } else if (aNum != bNum) {
+            return aNum ? VERSION_REQUIRED_OLDER : VERSION_REQUIRED_NEWER; /* numeric < alphanumeric */
+        } else {
+            c = memcmp(a + ai, b + bi, an < bn ? an : bn);
+            if (c == 0 && an != bn) c = an < bn ? -1 : 1;
+        }
+        if (c != 0) return c < 0 ? VERSION_REQUIRED_OLDER : VERSION_REQUIRED_NEWER;
+        ai = ae + 1; bi = be + 1; /* skip the '.' */
+    }
+    /* All shared identifiers equal: fewer identifiers has lower precedence. */
+    if (ai < aLen) return VERSION_REQUIRED_NEWER;
+    if (bi < bLen) return VERSION_REQUIRED_OLDER;
+    return VERSION_MATCH;
+}
+
+VersionComparatorResult semVer2_0_0Apply(const Version* input, const Version* comparison) {
     struct semver_context contextInput;
     struct semver_context contextComparison;
     VersionComparatorResult result;
@@ -89,7 +99,7 @@ VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* co
                 } else {
                     if (contextInput.is_prerelease) {
                         if (contextComparison.is_prerelease) {
-                            result = comparePrereleases(contextInput.prerelease,
+                            result = compareSemVer2_0_0Prereleases(contextInput.prerelease,
                                 contextComparison.prerelease,
                                 contextInput.prerelease_size,
                                 contextComparison.prerelease_size);
@@ -112,13 +122,13 @@ VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* co
     return result;
 }
 
-const VersionComparator* getSemver2_0_0Comparator(void) {
+const VersionComparator* getSemVer2_0_0Comparator(void) {
     return SEMVER2_0_0_COMPARATOR;
 }
 
 void initVersionComparators(void) {
     SEMVER2_0_0_LOCATION = (ResourceLocation*) newResourceLocation(litLaunchNamespace, "semver2_0_0_location");
-    SEMVER2_0_0_COMPARATOR = newVersionComparator(SEMVER2_0_0_LOCATION, &semver2_0_0Apply);
+    SEMVER2_0_0_COMPARATOR = newVersionComparator(SEMVER2_0_0_LOCATION, &semVer2_0_0Apply);
 }
 
 void freeVersionComparators(void) {

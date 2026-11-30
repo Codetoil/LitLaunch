@@ -37,9 +37,9 @@ static Module *initLibraryApiTests(const Module* apiModule)
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests_api_dependency_dict_element");
     const ResourceLocation *apiVersionLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
-    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.5");
+    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.6");
     addToDependencyDict(dependencyDict, apiDependencyDictElementLocation, apiModule,
-        apiVersion, getSemver2_0_0Comparator(), 0x00);
+        apiVersion, getSemVer2_0_0Comparator(), 0x00);
     return newModule(moduleLocation, version, dependencyDict);
 }
 

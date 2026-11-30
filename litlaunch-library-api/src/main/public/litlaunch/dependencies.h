@@ -91,10 +91,8 @@ struct DependencyDictStruct
     DependencyDictElement *dependencyDictBottom;
 };
 
-VersionComparatorResult comparePrereleases(const char* inputPrerelease, const char* comparisonPrerelease,
-    size_t inputPrereleaseLength, size_t comparisonPrereleaseLength);
-VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* comparison);
-extern const VersionComparator* getSemver2_0_0Comparator(void);
+VersionComparatorResult semVer2_0_0Apply(const Version* input, const Version* comparison);
+extern const VersionComparator* getSemVer2_0_0Comparator(void);
 void initVersionComparators(void);
 void freeVersionComparators(void);
 
