@@ -6,34 +6,34 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+
 jobs:
   build-native:
     runs-on: ${{ matrix.os }}
 
     strategy:
-      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
       fail-fast: false
-
       matrix:
         os: [ubuntu-26.04]
         build_preset: [native-debug, native-release]
-        include:
-          - os: ubuntu-26.04
-            build_preset: native-debug
-          - os: ubuntu-26.04
-            build_preset: native-release
 
     steps:
       - uses: actions/checkout@v7
 
       - name: Configure CMake
-        run: >
-          cmake  --preset "${{ matrix.build_preset }}"
-          -S ${{ github.workspace }}
+        run: cmake --preset "${{ matrix.build_preset }}"
 
       - name: Build
-        run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --preset "${{ matrix.build_preset }}"
+        run: cmake --build --preset "${{ matrix.build_preset }}"
 
       - name: Test
-        working-directory: ${{ steps.strings.outputs.build-output-dir }}
         run: ctest --preset "${{ matrix.build_preset }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: litlaunch-${{ matrix.os }}-${{ matrix.build_preset }}
+          path: |
+            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.a
+            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/test/litlaunch-library-api-tests-*

@@ -6,36 +6,42 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+
 jobs:
   build-emscripten:
     runs-on: ${{ matrix.os }}
 
     strategy:
-      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
       fail-fast: false
-
       matrix:
         os: [ubuntu-26.04]
         build_preset: [emscripten-debug, emscripten-release]
-        cmake: [emcmake cmake]
-        include:
-          - os: ubuntu-26.04
-            build_preset: emscripten-debug
-          - os: ubuntu-26.04
-            build_preset: emscripten-release
 
     steps:
       - uses: actions/checkout@v7
-      - uses: emscripten-core/setup-emsdk@v15
 
+      - uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: latest           # pin to the version you build with locally for reproducibility
+          actions-cache-folder: emsdk-cache
+
+      # setup-emsdk exports EMSDK, which the presets' toolchainFile and condition use.
       - name: Configure CMake
-        run: >
-          emcmake cmake  --preset "${{ matrix.build_preset }}"
-          -S ${{ github.workspace }}
+        run: cmake --preset "${{ matrix.build_preset }}"
 
       - name: Build
-        run: emcmake cmake --build ${{ steps.strings.outputs.build-output-dir }} --preset "${{ matrix.build_preset }}"
+        run: cmake --build --preset "${{ matrix.build_preset }}"
 
       - name: Test
-        working-directory: ${{ steps.strings.outputs.build-output-dir }}
-        run: emcmake ctest --preset "${{ matrix.build_preset }}"
+        run: ctest --preset "${{ matrix.build_preset }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: litlaunch-${{ matrix.build_preset }}
+          path: |
+            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.a
+            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.js
+            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.wasm
+            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/npm/
