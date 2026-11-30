@@ -28,14 +28,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-const size_t MAX_LENGTH_NUMBER = (CHAR_BIT * sizeof(int) - 1) / 3 + 2;
+static const size_t MAX_LENGTH_NUMBER = (CHAR_BIT * sizeof(int) - 1) / 3 + 2;
 
-ResourceLocation* SEMVER2_0_0_LOCATION;
-VersionComparator* SEMVER2_0_0_COMPARATOR;
+static ResourceLocation* SEMVER2_0_0_LOCATION;
+static VersionComparator* SEMVER2_0_0_COMPARATOR;
 
 // New entries are added to the top of the list
-Module *moduleRegistryTop = NULL;
-Module *moduleRegistryBottom = NULL;
+static Module *moduleRegistryTop = NULL;
+static Module *moduleRegistryBottom = NULL;
 
 VersionComparatorResult comparePrereleases(const char* inputPrerelease, const char* comparisonPrerelease,
     const size_t inputPrereleaseLength, const size_t comparisonPrereleaseLength) {
@@ -64,7 +64,7 @@ VersionComparatorResult comparePrereleases(const char* inputPrerelease, const ch
     return result;
 }
 
-VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* comparison) {
+const VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* comparison) {
     struct semver_context contextInput;
     struct semver_context contextComparison;
     VersionComparatorResult result;
@@ -127,7 +127,7 @@ void freeVersionComparators() {
     freeVersionComparator(SEMVER2_0_0_COMPARATOR);
 }
 
-bool pointerInPointerArray(const void* val, const void **arr, const size_t size) {
+static bool pointerInPointerArray(const void* val, const void **arr, const size_t size) {
     if (arr == NULL) return false;
     size_t i;
     for(i = 0; i < size / sizeof(*arr); i++) {
@@ -145,7 +145,7 @@ Module *newModule(const ResourceLocation* id, const Version* version, const Depe
     assert(!!version->id && !!version->versionValue); // Version for Module is Broken
     assert(!!version->id->_namespace && !!version->id->_path && !!version->id->_total); // ID for Version for Module is Broken
     assert(!!dependencyDict); // Dependency Dict for Module is NULL
-    assert(!!dependencyDict->id); // Dependency Dict for Module is Broken  id->_total);
+    assert(!!dependencyDict->id); // Dependency Dict for Module is Broken  id->_total;
     assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); // ID for Dependency Dict for Module is Broken
     const Module module = {id, version, dependencyDict, NULL, moduleRegistryTop};
     Module* ptr = malloc(sizeof(*ptr));
@@ -196,8 +196,7 @@ char* internalModuleToString(const Module* ptr, const char* tabs,
         }
         snprintf(result, length + 1,
             "\n"
-            "%sResource Location: %s\n"
-            "\0",
+            "%sResource Location: %s\n",
             tabs, idString);
         free(idString);
         free(subTab);
@@ -415,7 +414,7 @@ DependencyDictElement *addToDependencyDict(DependencyDict* dependencyDict, const
 {
     assert(!!dependencyDict); // Dependency Dict is NULL
     assert(!!dependencyDict->id); // ID for Dependency Dict is NULL
-    assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); // ID for Dependency Dict is Broken );
+    assert(!!dependencyDict->id->_namespace && !!dependencyDict->id->_path && !!dependencyDict->id->_total); // ID for Dependency Dict is Broken;
     assert(!!id); // ID for Dependency Dict Element of Dependency Dict is NULL
     assert(!!id->_namespace && !!id->_path && !!id->_total); // ID for Dependency Dict Element of Dependency Dict is Broken
     assert(!!module); // Module for Dependency Dict Element of Dependency Dict is NULL

@@ -31,19 +31,18 @@
 #include "c_semver.h"
 
 
-static bool semver_expect_continue(struct semver_context *ctx) {
+static bool semver_expect_continue(const struct semver_context *ctx) {
 	/* The version string continues if the current character is not 0. */
 	return *ctx->pos != '\0';
 }
 
 
-static bool semver_expect_char(struct semver_context *ctx, char expected) {
+static bool semver_expect_char(struct semver_context *ctx, const char expected) {
 	if (*ctx->pos == expected) {
 		ctx->pos++;
 		return true;
-	} else {
-		return false;
 	}
+	return false;
 }
 
 
@@ -75,7 +74,7 @@ static bool semver_parse_num_id(struct semver_context *ctx, uint32_t *num) {
 static bool semver_parse_alnum_id(struct semver_context *ctx) {
 	uint32_t parsed_chars = 0;
 
-	bool leading_zero = *ctx->pos == '0';
+	const bool leading_zero = *ctx->pos == '0';
 
 	while ((*ctx->pos >= '0' && *ctx->pos <= '9') ||
 	       (*ctx->pos >= 'a' && *ctx->pos <= 'z') ||
@@ -123,7 +122,7 @@ int32_t semver_init(struct semver_context *ctx, const char *semver) {
 }
 
 
-int32_t semver_free(struct semver_context *ctx) {
+int32_t semver_free(const struct semver_context *ctx) {
 	(void)ctx;
 	return SEMVER_FREE_OK;
 }

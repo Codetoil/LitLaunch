@@ -72,7 +72,7 @@ struct semver_context {
  */
 int32_t semver_init(struct semver_context *ctx, const char *semver);
 #define SEMVER_INIT_OK 0
-#define SEMVER_INIT_FAILED -1
+#define SEMVER_INIT_FAILED (-1)
 
 /**
  * @brief Release the parsing context
@@ -82,9 +82,9 @@ int32_t semver_init(struct semver_context *ctx, const char *semver);
  * @return SEMVER_FREE_OK on success or
  *         SEMVER_FREE_FAILED otherwise.
  */
-int32_t semver_free(struct semver_context *ctx);
+int32_t semver_free(const struct semver_context *ctx);
 #define SEMVER_FREE_OK 0
-#define SEMVER_FREE_FAILED -1
+#define SEMVER_FREE_FAILED (-1)
 
 /**
  * @brief Parse the version string
@@ -106,8 +106,8 @@ int32_t semver_free(struct semver_context *ctx);
  */
 int32_t semver_parse(struct semver_context *ctx);
 #define SEMVER_PARSE_OK 0
-#define SEMVER_PARSE_EMPTY -1
-#define SEMVER_PARSE_VERSION_MISSING -2
-#define SEMVER_PARSE_BAD_PRERELEASE -3
-#define SEMVER_PARSE_BAD_METADATA -4
-#define SEMVER_PARSE_GARBAGE_REMAINS -5
+#define SEMVER_PARSE_EMPTY (-1)
+#define SEMVER_PARSE_VERSION_MISSING (-2)
+#define SEMVER_PARSE_BAD_PRERELEASE (-3)
+#define SEMVER_PARSE_BAD_METADATA (-4)
+#define SEMVER_PARSE_GARBAGE_REMAINS (-5)

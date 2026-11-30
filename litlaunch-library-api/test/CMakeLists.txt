@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15 FATAL_ERROR)
-project(litlaunch-library-api-tests VERSION 0.1.1.4 LANGUAGES C)
+project(litlaunch-library-api-tests VERSION 0.1.1.5 LANGUAGES C)
 set(CMAKE_C_STANDARD 90)
 
 
@@ -10,7 +10,7 @@ target_link_libraries(litlaunch-library-api-tests LINK_PUBLIC litlaunch-library-
 set_target_properties(
         litlaunch-library-api-tests
         PROPERTIES
-        OUTPUT_NAME "litlaunch-library-api-tests-0.1.1+build.4"
+        OUTPUT_NAME "litlaunch-library-api-tests-0.1.1+build.5"
 )
 add_custom_command(TARGET litlaunch-library-api-tests POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy

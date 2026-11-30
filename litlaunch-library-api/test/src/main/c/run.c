@@ -21,11 +21,11 @@
 #include "litlaunch/dependencies.h"
 #include "litlaunch/litlaunch-library-api.h"
 
-Module *initLibraryApiTests(Module* apiModule)
+static Module *initLibraryApiTests(const Module* apiModule)
 {
     const ResourceLocation *versionLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests_version");
-    const Version *version = newVersion(versionLocation, "0.1.1+build.4");
+    const Version *version = newVersion(versionLocation, "0.1.1+build.5");
     const ResourceLocation *moduleLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests");
     const ResourceLocation *dependencyDictLocation =
@@ -35,13 +35,13 @@ Module *initLibraryApiTests(Module* apiModule)
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests_api_dependency_dict_element");
     const ResourceLocation *apiVersionLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
-    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.4+build.3");
+    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.4+build.4");
     addToDependencyDict(dependencyDict, apiDependencyDictElementLocation, apiModule,
         apiVersion, getSemver2_0_0Comparator(), 0b00000000);
     return newModule(moduleLocation, version, dependencyDict);
 }
 
-void freeLibraryApiTests(Module* apiTestsModule) {
+static void freeLibraryApiTests(Module* apiTestsModule) {
     freeResourceLocation((ResourceLocation*) apiTestsModule->version->id);
     freeVersion((Version*) apiTestsModule->version);
     freeResourceLocation((ResourceLocation*) apiTestsModule->dependencyDict->id);
