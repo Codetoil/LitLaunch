@@ -1,7 +1,6 @@
 /*
  * Copyright (c) 2016, Marek Koza (qyx@krtko.org)
- * Copyright (C) 2019-2025 Anthony Michalek
- * Contact me on Discord: @codetoil, or by Email: ianthisawesomee@gmail.com
+ * Copyright (C) 2019-2026 Angelina Michalek (Codetoil)
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without

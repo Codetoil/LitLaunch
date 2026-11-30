@@ -24,7 +24,7 @@ target_include_directories(litlaunch-library-api PUBLIC include src/main/public)
 add_custom_command(TARGET litlaunch-library-api POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy
         "$<TARGET_FILE:litlaunch-library-api>"
-        "${PROJECT_SOURCE_DIR}/builds/$<TARGET_FILE_NAME:litlaunch-library-api>"
+        "${PROJECT_SOURCE_DIR}/../builds/$<TARGET_FILE_NAME:litlaunch-library-api>"
         COMMENT "Copying to output directory")
 
 add_subdirectory(test)
