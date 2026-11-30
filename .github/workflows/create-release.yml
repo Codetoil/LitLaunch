@@ -1,0 +1,44 @@
+# modified from https://theawesomegarage.com/blog/automating-relases-with-github-actions
+
+name: Create Debug Release
+on:
+  workflow_dispatch
+
+jobs:
+  create-debug-release:
+    runs-on: ubuntu-26.04
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Mirrors LITLAUNCH_LIBRARY_API_VERSION in litlaunch-library-api/CMakeLists.txt:
+      # project(... VERSION MAJOR.MINOR.PATCH.TWEAK ...) -> MAJOR.MINOR.PATCH+tweak.TWEAK
+      - name: Extract version from CMake
+        id: version
+        run: |
+          raw=$(sed -nE 's/^[[:space:]]*project\([[:space:]]*litlaunch-library-api[[:space:]]+VERSION[[:space:]]+([0-9]+(\.[0-9]+){3}).*/\1/p' \
+            litlaunch-library-api/CMakeLists.txt | head -n1)
+          if [ -z "$raw" ]; then
+            echo "::error file=litlaunch-library-api/CMakeLists.txt::Could not find a 4-part project() VERSION"
+            exit 1
+          fi
+          IFS=. read -r major minor patch tweak <<< "$raw"
+          version="${major}.${minor}.${patch}+tweak.${tweak}"
+          echo "Detected version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.version.outputs.version }}
+          name: ${{ steps.version.outputs.version }}
+          generate_release_notes: true
+          draft: false
+          prerelease: true
+          target_commitish: ${{ github.sha }}
+          token: ${{ secrets.LITLAUNCH_RELEASE_PAT }}
