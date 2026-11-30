@@ -79,5 +79,6 @@ char* resourceLocationToString(const ResourceLocation *ptr)
 void freeResourceLocation(ResourceLocation *ptr)
 {
     assert(!!ptr); /* Resource Location is NULL */
+    free((char*) ptr->_total);
     free(ptr);
 }

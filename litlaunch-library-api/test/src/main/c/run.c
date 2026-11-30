@@ -18,6 +18,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "config.h"
 #include "litlaunch/dependencies.h"
 #include "litlaunch/litlaunch-library-api.h"
@@ -43,6 +44,15 @@ static Module *initLibraryApiTests(const Module* apiModule)
 }
 
 static void freeLibraryApiTests(Module* apiTestsModule) {
+    DependencyDict* dependencyDict = (DependencyDict*) apiTestsModule->dependencyDict;
+    DependencyDictElement* element;
+
+    while ((element = dependencyDict->dependencyDictTop) != NULL) {
+        freeResourceLocation((ResourceLocation*) element->id);
+        freeResourceLocation((ResourceLocation*) element->version->id);
+        freeVersion((Version*) element->version);
+        removeFromDependencyDictAndFree(dependencyDict, element);
+    }
     freeResourceLocation((ResourceLocation*) apiTestsModule->version->id);
     freeVersion((Version*) apiTestsModule->version);
     freeResourceLocation((ResourceLocation*) apiTestsModule->dependencyDict->id);
@@ -56,6 +66,7 @@ int main(void)
     Module* apiModule;
     Module* apiTestsModule;
     DependencyDictElement* i;
+    char* moduleString;
 
     printf("DYNAMIC_DEP: %i\n", DYNAMIC_DEP);
     printf("STATIC_DEP: %i\n\n", STATIC_DEP);
@@ -66,13 +77,17 @@ int main(void)
     apiModule = initLibraryApi();
     apiTestsModule = initLibraryApiTests(apiModule);
     for (i = apiTestsModule->dependencyDict->dependencyDictBottom;
-        i != apiTestsModule->dependencyDict->dependencyDictTop;
+        i != NULL;
         i = i->nextElement) {
         assert(i->versionComparator->apply(i->version, i->dependency->version) == VERSION_MATCH);
     }
 
-    printf("LitLaunch API Module: %s", moduleToString(apiModule));
-    printf("LitLaunch API Tests Module: %s", moduleToString(apiTestsModule));
+    moduleString = moduleToString(apiModule);
+    printf("LitLaunch API Module: %s", moduleString);
+    free(moduleString);
+    moduleString = moduleToString(apiTestsModule);
+    printf("LitLaunch API Tests Module: %s", moduleString);
+    free(moduleString);
 
     freeLibraryApiTests(apiTestsModule);
     freeLitLaunchLibraryApi(apiModule);
