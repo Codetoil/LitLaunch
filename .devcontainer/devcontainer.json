@@ -1,0 +1,9 @@
+{
+  "name": "Ubuntu 26.04 C++ & JS",
+  "image": "mcr.microsoft.com/devcontainers/cpp:ubuntu26.04",
+  "features": {
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "lts"
+    }
+  }
+}

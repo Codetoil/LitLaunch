@@ -1,0 +1,41 @@
+name: CMake Build Emscripten
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-emscripten:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
+      fail-fast: false
+
+      matrix:
+        os: [ubuntu-26.04]
+        build_preset: [emscripten-debug, emscripten-release]
+        cmake: [emcmake cmake]
+        include:
+          - os: ubuntu-26.04
+            build_preset: emscripten-debug
+          - os: ubuntu-26.04
+            build_preset: emscripten-release
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: emscripten-core/setup-emsdk@v15
+
+      - name: Configure CMake
+        run: >
+          emcmake cmake  --preset "${{ matrix.build_preset }}"
+          -S ${{ github.workspace }}
+
+      - name: Build
+        run: emcmake cmake --build ${{ steps.strings.outputs.build-output-dir }} --preset "${{ matrix.build_preset }}"
+
+      - name: Test
+        working-directory: ${{ steps.strings.outputs.build-output-dir }}
+        run: emcmake ctest --preset "${{ matrix.build_preset }}"

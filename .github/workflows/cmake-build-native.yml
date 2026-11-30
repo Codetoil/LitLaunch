@@ -1,0 +1,39 @@
+name: CMake Build Native
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-native:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      # Set fail-fast to false to ensure that feedback is delivered for all matrix combinations. Consider changing this to true when your workflow is stable.
+      fail-fast: false
+
+      matrix:
+        os: [ubuntu-26.04]
+        build_preset: [native-debug, native-release]
+        include:
+          - os: ubuntu-26.04
+            build_preset: native-debug
+          - os: ubuntu-26.04
+            build_preset: native-release
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure CMake
+        run: >
+          cmake  --preset "${{ matrix.build_preset }}"
+          -S ${{ github.workspace }}
+
+      - name: Build
+        run: cmake --build ${{ steps.strings.outputs.build-output-dir }} --preset "${{ matrix.build_preset }}"
+
+      - name: Test
+        working-directory: ${{ steps.strings.outputs.build-output-dir }}
+        run: ctest --preset "${{ matrix.build_preset }}"
