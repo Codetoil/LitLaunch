@@ -37,7 +37,7 @@ static Module *initLibraryApiTests(const Module* apiModule)
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests_api_dependency_dict_element");
     const ResourceLocation *apiVersionLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
-    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.4+build.5");
+    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.5");
     addToDependencyDict(dependencyDict, apiDependencyDictElementLocation, apiModule,
         apiVersion, getSemver2_0_0Comparator(), 0x00);
     return newModule(moduleLocation, version, dependencyDict);
@@ -67,6 +67,7 @@ int main(void)
     Module* apiTestsModule;
     DependencyDictElement* i;
     char* moduleString;
+    int errors = 0;
 
     printf("DYNAMIC_DEP: %i\n", DYNAMIC_DEP);
     printf("STATIC_DEP: %i\n\n", STATIC_DEP);
@@ -79,7 +80,30 @@ int main(void)
     for (i = apiTestsModule->dependencyDict->dependencyDictBottom;
         i != NULL;
         i = i->nextElement) {
-        assert(i->versionComparator->apply(i->version, i->dependency->version) == VERSION_MATCH);
+        enum EnumVersionComparatorResult comparatorResult;
+        if ((comparatorResult = i->versionComparator->apply(i->version, i->dependency->version)) != VERSION_MATCH) {
+            const char* comparatorResultString;
+            switch (comparatorResult) {
+                case VERSION_MATCH:
+                    comparatorResultString = "VERSION_MATCH";
+                    break;
+                case VERSION_REQUIRED_NEWER:
+                    comparatorResultString = "VERSION_REQUIRED_NEWER";
+                    break;
+                case VERSION_REQUIRED_OLDER:
+                    comparatorResultString = "VERSION_REQUIRED_OLDER";
+                    break;
+                case VERSION_INVALID:
+                    comparatorResultString = "VERSION_INVALID";
+                    break;
+                default:
+                    comparatorResultString = "UNKNOWN";
+                    break;
+            }
+            printf("API Dependency Version Comparator Error: %s vs %s (%s)\n", i->version->versionValue,
+                i->dependency->version->versionValue, comparatorResultString);
+            errors += 1;
+        }
     }
 
     moduleString = moduleToString(apiModule);
@@ -91,5 +115,5 @@ int main(void)
 
     freeLibraryApiTests(apiTestsModule);
     freeLitLaunchLibraryApi(apiModule);
-    return 0;
+    return errors;
 }

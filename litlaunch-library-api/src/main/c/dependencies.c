@@ -46,16 +46,16 @@ VersionComparatorResult comparePrereleases(const char* inputPrerelease, const ch
         const char inputPrereleaseChar = inputPrerelease[i];
         const char comparisonPrereleaseChar = comparisonPrerelease[i];
         if (inputPrereleaseChar < comparisonPrereleaseChar) {
-            result = VERSION_TOO_OLD;
+            result = VERSION_REQUIRED_OLDER;
         } else if (inputPrereleaseChar > comparisonPrereleaseChar) {
-            result = VERSION_TOO_NEW;
+            result = VERSION_REQUIRED_NEWER;
         }
     }
     if (result == VERSION_INVALID) {
         if (inputPrereleaseLength < comparisonPrereleaseLength) {
-            result = VERSION_TOO_OLD;
+            result = VERSION_REQUIRED_OLDER;
         } else if (inputPrereleaseLength > comparisonPrereleaseLength) {
-            result = VERSION_TOO_NEW;
+            result = VERSION_REQUIRED_NEWER;
         } else {
             result = VERSION_MATCH;
         }
@@ -73,19 +73,19 @@ VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* co
         result = VERSION_INVALID;
     } else {
         if (contextInput.major < contextComparison.major) {
-            result = VERSION_TOO_OLD;
+            result = VERSION_REQUIRED_OLDER;
         } else if (contextInput.major > contextComparison.major) {
-            result = VERSION_TOO_NEW;
+            result = VERSION_REQUIRED_NEWER;
         } else {
             if (contextInput.minor < contextComparison.minor) {
-                result = VERSION_TOO_OLD;
+                result = VERSION_REQUIRED_OLDER;
             } else if (contextInput.minor > contextComparison.minor) {
-                result = VERSION_TOO_NEW;
+                result = VERSION_REQUIRED_NEWER;
             } else {
                 if (contextInput.patch < contextComparison.patch) {
-                    result = VERSION_TOO_OLD;
+                    result = VERSION_REQUIRED_OLDER;
                 } else if (contextInput.patch > contextComparison.patch) {
-                    result = VERSION_TOO_NEW;
+                    result = VERSION_REQUIRED_NEWER;
                 } else {
                     if (contextInput.is_prerelease) {
                         if (contextComparison.is_prerelease) {
@@ -94,11 +94,11 @@ VersionComparatorResult semver2_0_0Apply(const Version* input, const Version* co
                                 contextInput.prerelease_size,
                                 contextComparison.prerelease_size);
                         } else {
-                            result = VERSION_TOO_OLD;
+                            result = VERSION_REQUIRED_OLDER;
                         }
                     } else {
                         if (contextComparison.is_prerelease) {
-                            result = VERSION_TOO_NEW;
+                            result = VERSION_REQUIRED_NEWER;
                         } else {
                             result = VERSION_MATCH;
                         }

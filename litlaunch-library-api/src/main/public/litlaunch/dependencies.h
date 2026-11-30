@@ -37,9 +37,9 @@ typedef enum EnumDependencyRequirement
 
 typedef enum EnumVersionComparatorResult
 {
-    VERSION_TOO_OLD = -1,
+    VERSION_REQUIRED_OLDER = -1,
     VERSION_MATCH = 0,
-    VERSION_TOO_NEW = 1,
+    VERSION_REQUIRED_NEWER = 1,
     VERSION_INVALID = 2
 } VersionComparatorResult;
 
