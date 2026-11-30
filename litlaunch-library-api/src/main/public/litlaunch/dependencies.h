@@ -19,8 +19,6 @@
 #ifndef LITLAUNCH_DEPENDENCIES_H
 #define LITLAUNCH_DEPENDENCIES_H
 
-#include <stddef.h>
-
 #include "location.h"
 
 typedef enum EnumDependencyType
@@ -91,28 +89,21 @@ struct DependencyDictStruct
     DependencyDictElement *dependencyDictBottom;
 };
 
-VersionComparatorResult semVer2_0_0Apply(const Version* input, const Version* comparison);
 extern const VersionComparator* getSemVer2_0_0Comparator(void);
 extern VersionComparatorResult applyVersionComparator(const VersionComparator* comparator,
     const Version* required, const Version* actual);
-void initVersionComparators(void);
-void freeVersionComparators(void);
 
 extern Module *newModule(const ResourceLocation* id, const Version* version, const DependencyDict* dependencyDict);
 extern char* moduleToString(const Module* ptr);
-char* internalModuleToString(const Module* ptr, const char* tabs,
-    const void** ignored, size_t ignoredLength);
 extern void freeModule(Module* ptr);
 
 extern Version *newVersion(const ResourceLocation* id, VersionValue versionValue);
 extern char* versionToString(const Version* ptr);
-char* internalVersionToString(const Version* ptr, const char* tabs);
 extern void freeVersion(Version* ptr);
 
 extern VersionComparator *newVersionComparator(const ResourceLocation* id,
     VersionComparatorResult (*apply)(const Version*, const Version*));
 extern char* versionComparatorToString(const VersionComparator* ptr);
-char* internalVersionComparatorToString(const VersionComparator* ptr, const char* tabs);
 extern void freeVersionComparator(VersionComparator* ptr);
 
 extern DependencyDict *newDependencyDict(const ResourceLocation* id);
@@ -121,11 +112,7 @@ extern DependencyDictElement *addToDependencyDict(DependencyDict* dependencyDict
     const VersionComparator* versionComparator, unsigned char flags);
 extern void removeFromDependencyDictAndFree(DependencyDict* dependencyDict, DependencyDictElement* ptr);
 extern char* dependencyDictToString(const DependencyDict* ptr);
-char* internalDependencyDictToString(const DependencyDict* ptr, const char* tabs,
-    const void** ignored, size_t ignoredLength);
 extern char* dependencyDictElementToString(const DependencyDictElement* ptr);
-char* internalDependencyDictElementToString(const DependencyDictElement* ptr, const char* tabs,
-    const void** ignored, size_t ignoredLength);
 extern void freeDependencyDict(DependencyDict* ptr);
 
 #endif /* LITLAUNCH_DEPENDENCIES_H */

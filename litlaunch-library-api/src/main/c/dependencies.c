@@ -19,7 +19,7 @@
 #include "c_semver.h"
 
 #include "litlaunch/location.h"
-#include "litlaunch/dependencies.h"
+#include "litlaunch/dependencies_internal.h"
 
 #include <assert.h>
 #include <limits.h>

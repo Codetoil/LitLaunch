@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(litlaunch-library-api VERSION 0.2.7.0 LANGUAGES C)
+project(litlaunch-library-api VERSION 0.2.7.1 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -39,7 +39,7 @@ set_target_properties(
 )
 
 target_include_directories(litlaunch-library-api PUBLIC include src/main/public ${CMAKE_CURRENT_BINARY_DIR}/public)
-target_include_directories(litlaunch-library-api PUBLIC include src/main/private ${CMAKE_CURRENT_BINARY_DIR}/private)
+target_include_directories(litlaunch-library-api PRIVATE src/main/private ${CMAKE_CURRENT_BINARY_DIR}/private)
 
 add_custom_command(TARGET litlaunch-library-api POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy

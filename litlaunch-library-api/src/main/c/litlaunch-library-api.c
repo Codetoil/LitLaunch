@@ -18,7 +18,7 @@
 
 #include "litlaunch/config.h"
 #include "litlaunch/location.h"
-#include "litlaunch/dependencies.h"
+#include "litlaunch/dependencies_internal.h"
 #include "litlaunch/litlaunch-library-api.h"
 
 Module *initLibraryApi(void)
