@@ -11,6 +11,8 @@ else()
     set(LITLAUNCH_PLATFORM_SUFFIX "")
 endif()
 
+string(APPEND LITLAUNCH_PLATFORM_SUFFIX "$<$<CONFIG:Debug>:-debug>$<$<NOT:$<CONFIG:Debug>>:-release>")
+
 add_library(litlaunch-library-api STATIC
         src/main/c/location.c
         src/main/public/litlaunch/location.h
