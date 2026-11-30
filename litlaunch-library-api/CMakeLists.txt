@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(litlaunch-library-api VERSION 0.2.6.2 LANGUAGES C)
+project(litlaunch-library-api VERSION 0.2.6.3 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -49,7 +49,7 @@ add_custom_command(TARGET litlaunch-library-api POST_BUILD
 
 if(EMSCRIPTEN)
     # A static archive can't carry an export list, so link the library into a
-    # standalone .js/.wasm module whose exports are every function declared in
+    # standalone .js/.wasm module whose exports are every extern function declared in
     # src/main/public. The list is regenerated from the headers at build time.
     file(GLOB_RECURSE LITLAUNCH_PUBLIC_HEADERS CONFIGURE_DEPENDS
             "${PROJECT_SOURCE_DIR}/src/main/public/*.h")

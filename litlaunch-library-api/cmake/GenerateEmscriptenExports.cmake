@@ -1,4 +1,4 @@
-# Scans C headers for function declarations and writes an Emscripten
+# Scans C headers for extern function declarations and writes an Emscripten
 # EXPORTED_FUNCTIONS response file (a JSON array of "_name" strings).
 #
 # Usage (script mode):
@@ -33,11 +33,13 @@ foreach(_header IN LISTS HEADERS)
     string(REPLACE "\\" "" _src "${_src}")
     foreach(_decl IN LISTS _src)
         string(STRIP "${_decl}" _decl)
-        if(_decl STREQUAL "" OR _decl MATCHES "^typedef[ \t\r\n]")
+        # Only explicitly 'extern' declarations are part of the exported API.
+        if(NOT _decl MATCHES "^extern[ \t\r\n]")
             continue()
         endif()
         # A function declaration has an identifier followed by '(' that is
-        # not the '(*' of a function-pointer declarator.
+        # not the '(*' of a function-pointer declarator (extern variables
+        # have no '(' and are skipped).
         if(_decl MATCHES "([A-Za-z_][A-Za-z0-9_]*)[ \t\r\n]*\\([^*]")
             list(APPEND _symbols "_${CMAKE_MATCH_1}")
         endif()
