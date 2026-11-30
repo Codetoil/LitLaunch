@@ -1,0 +1,10 @@
+//
+// Created by codetoil on 11/30/26.
+//
+
+#ifndef LITLAUNCH_CONFIG_H
+#define LITLAUNCH_CONFIG_H
+
+#define LITLAUNCH_LIBRARY_API_VERSION "@LITLAUNCH_LIBRARY_API_VERSION@"
+
+#endif //LITLAUNCH_CONFIG_H

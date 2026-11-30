@@ -18,6 +18,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include "config.h"
 #include "litlaunch/dependencies.h"
 #include "litlaunch/litlaunch-library-api.h"
 
@@ -25,7 +26,7 @@ static Module *initLibraryApiTests(const Module* apiModule)
 {
     const ResourceLocation *versionLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests_version");
-    const Version *version = newVersion(versionLocation, "0.1.1+build.5");
+    const Version *version = newVersion(versionLocation, LITLAUNCH_LIBRARY_API_TESTS_VERSION);
     const ResourceLocation *moduleLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests");
     const ResourceLocation *dependencyDictLocation =
@@ -35,7 +36,7 @@ static Module *initLibraryApiTests(const Module* apiModule)
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_tests_api_dependency_dict_element");
     const ResourceLocation *apiVersionLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
-    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.4+build.4");
+    const Version *apiVersion = newVersion(apiVersionLocation, "0.2.4+build.5");
     addToDependencyDict(dependencyDict, apiDependencyDictElementLocation, apiModule,
         apiVersion, getSemver2_0_0Comparator(), 0b00000000);
     return newModule(moduleLocation, version, dependencyDict);

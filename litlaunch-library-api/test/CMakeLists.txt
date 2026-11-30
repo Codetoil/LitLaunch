@@ -1,16 +1,21 @@
 cmake_minimum_required(VERSION 3.15 FATAL_ERROR)
-project(litlaunch-library-api-tests VERSION 0.1.1.5 LANGUAGES C)
+project(litlaunch-library-api-tests VERSION 0.1.1.6 LANGUAGES C)
 set(CMAKE_C_STANDARD 90)
 
+set(LITLAUNCH_LIBRARY_API_TESTS_VERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}+build.${PROJECT_VERSION_TWEAK}")
+
+configure_file(src/main/private/config.h.in private/config.h)
 
 add_executable(litlaunch-library-api-tests src/main/c/run.c)
 target_include_directories(litlaunch-library-api-tests PUBLIC ../src/main/public)
-target_include_directories(litlaunch-library-api-tests PRIVATE include)
+target_include_directories(litlaunch-library-api-tests PUBLIC include src/main/public ${CMAKE_CURRENT_BINARY_DIR}/public)
+target_include_directories(litlaunch-library-api-tests PUBLIC include src/main/private ${CMAKE_CURRENT_BINARY_DIR}/private)
 target_link_libraries(litlaunch-library-api-tests LINK_PUBLIC litlaunch-library-api)
+
 set_target_properties(
         litlaunch-library-api-tests
         PROPERTIES
-        OUTPUT_NAME "litlaunch-library-api-tests-0.1.1+build.5${LITLAUNCH_PLATFORM_SUFFIX}"
+        OUTPUT_NAME "litlaunch-library-api-tests-${LITLAUNCH_LIBRARY_API_TESTS_VERSION}${LITLAUNCH_PLATFORM_SUFFIX}"
 )
 
 if(EMSCRIPTEN)

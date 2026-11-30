@@ -16,6 +16,7 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 
+#include "litlaunch/config.h"
 #include "litlaunch/location.h"
 #include "litlaunch/dependencies.h"
 #include "litlaunch/litlaunch-library-api.h"
@@ -25,7 +26,7 @@ Module *initLibraryApi(void)
     initVersionComparators();
     const ResourceLocation *versionLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api_version");
-    const Version *version = newVersion(versionLocation, "0.2.4+build.3");
+    const Version *version = newVersion(versionLocation, LITLAUNCH_LIBRARY_API_VERSION);
     const ResourceLocation *moduleLocation =
         newResourceLocation(litLaunchNamespace, "litlaunch_library_api");
     const ResourceLocation *dependencyDictLocation =
