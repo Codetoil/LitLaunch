@@ -32,7 +32,7 @@ typedef enum EnumDependencyType
 typedef enum EnumDependencyRequirement
 {
     OPTIONAL_DEP = 0,
-    REQUIRED_DEP = 1
+    REQUIRED_DEP = 2
 } DependencyRequirement;
 
 typedef enum EnumVersionComparatorResult
