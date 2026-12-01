@@ -76,6 +76,8 @@ jobs:
   npm-publish:
     needs: [version, release]
     runs-on: ubuntu-26.04
+    # Must match the environment named in both packages' trusted publisher on npmjs.com.
+    environment: NPM Publishing
     permissions:
       contents: read
       id-token: write
