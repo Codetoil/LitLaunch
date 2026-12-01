@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(litlaunch-library-api VERSION 0.2.7.3 LANGUAGES C)
+project(litlaunch-library-api VERSION 0.2.7.4 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -81,12 +81,21 @@ if(EMSCRIPTEN)
             "-sALLOW_MEMORY_GROWTH=1"
             "-sEXPORTED_FUNCTIONS=@${LITLAUNCH_EXPORTS_FILE}"
             "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,UTF8ToString,stringToNewUTF8"
+            # The release npm package is what end users target, so keep its
+            # JavaScript readable: no whitespace minification, and real (not
+            # single-letter) names between the JS glue and the wasm. The wasm
+            # itself is still fully optimized.
+            "SHELL:--minify 0"
+            "-sMINIFY_WASM_EXPORT_NAMES=0"
             "$<$<CONFIG:Debug>:-sASSERTIONS=2>")
 
     # npm package, staged next to the wasm module as <target dir>/npm. The tweak
     # goes in a prerelease tag rather than build metadata (+tweak.N), because npm
     # ignores build metadata and tweak-only changes couldn't be published.
     set(LITLAUNCH_NPM_VERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}-tweak.${PROJECT_VERSION_TWEAK}")
+    # Debug and release builds are published as separate npm packages, because npm
+    # allows each name@version to be published only once.
+    set(LITLAUNCH_NPM_NAME "litlaunch-library-api$<$<CONFIG:Debug>:-debug>")
     set(LITLAUNCH_NPM_DIR "$<TARGET_FILE_DIR:litlaunch-library-api-wasm>/npm")
     configure_file(npm/package.json.in "${CMAKE_CURRENT_BINARY_DIR}/npm-package.json.in" @ONLY)
     file(GENERATE
@@ -113,7 +122,7 @@ if(EMSCRIPTEN)
                 # Rename (not copy): npm's name lacks the platform/config suffix, so
                 # leaving it would give debug and release builds clashing assets.
                 COMMAND "${CMAKE_COMMAND}" -E rename
-                    "${CMAKE_CURRENT_BINARY_DIR}/litlaunch-library-api-${LITLAUNCH_NPM_VERSION}.tgz"
+                    "${CMAKE_CURRENT_BINARY_DIR}/${LITLAUNCH_NPM_NAME}-${LITLAUNCH_NPM_VERSION}.tgz"
                     "${LITLAUNCH_NPM_TARBALL}"
                 WORKING_DIRECTORY "${LITLAUNCH_NPM_DIR}"
                 DEPENDS

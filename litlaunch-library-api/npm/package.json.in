@@ -1,7 +1,7 @@
 {
-  "name": "litlaunch-library-api",
+  "name": "litlaunch-library-api$<$<CONFIG:Debug>:-debug>",
   "version": "@LITLAUNCH_NPM_VERSION@",
-  "description": "WebAssembly build of the LitLaunch library API.",
+  "description": "WebAssembly build of the LitLaunch library API$<$<CONFIG:Debug>: (debug build with assertions)>.",
   "license": "GPL-3.0-or-later",
   "author": "Angelina Michalek (Codetoil)",
   "repository": {
