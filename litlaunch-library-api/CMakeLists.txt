@@ -82,11 +82,9 @@ if(EMSCRIPTEN)
             "-sEXPORTED_FUNCTIONS=@${LITLAUNCH_EXPORTS_FILE}"
             "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,UTF8ToString,stringToNewUTF8"
             # The release npm package is what end users target, so keep its
-            # JavaScript readable: no whitespace minification, and real (not
-            # single-letter) names between the JS glue and the wasm. The wasm
-            # itself is still fully optimized.
+            # JavaScript readable (no whitespace minification). The wasm itself
+            # is still fully optimized.
             "SHELL:--minify 0"
-            "-sMINIFY_WASM_EXPORT_NAMES=0"
             "$<$<CONFIG:Debug>:-sASSERTIONS=2>")
 
     # npm package, staged next to the wasm module as <target dir>/npm. The tweak
