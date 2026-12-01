@@ -41,8 +41,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: litlaunch-${{ matrix.build_preset }}
+          if-no-files-found: error
           path: |
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.a
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.mjs
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.wasm
+            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/*.tgz
             cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/npm/
+            cmake-build-${{ matrix.build_preset }}/litlaunch-library-api/test/litlaunch-library-api-tests-*

@@ -64,4 +64,5 @@ jobs:
             dist/*/*.a
             dist/*/*.mjs
             dist/*/*.wasm
+            dist/*/*.tgz
             dist/*/test/litlaunch-library-api-tests-*

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(litlaunch-library-api VERSION 0.2.7.2 LANGUAGES C)
+project(litlaunch-library-api VERSION 0.2.7.3 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -14,8 +14,8 @@ endif()
 
 set(LITLAUNCH_LIBRARY_API_VERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}+tweak.${PROJECT_VERSION_TWEAK}")
 
-# Platform suffix for artifacts copied to builds/, so cross builds don't
-# overwrite native ones.
+# Platform/config suffix on artifact names, so cross builds and debug/release
+# builds don't collide (e.g. as release assets).
 if(EMSCRIPTEN)
     set(LITLAUNCH_PLATFORM_SUFFIX "-wasm32-emscripten")
 else()
@@ -41,11 +41,6 @@ set_target_properties(
 target_include_directories(litlaunch-library-api PUBLIC include src/main/public ${CMAKE_CURRENT_BINARY_DIR}/public)
 target_include_directories(litlaunch-library-api PRIVATE src/main/private ${CMAKE_CURRENT_BINARY_DIR}/private)
 
-add_custom_command(TARGET litlaunch-library-api POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy
-        "$<TARGET_FILE:litlaunch-library-api>"
-        "${PROJECT_SOURCE_DIR}/../builds/$<TARGET_FILE_NAME:litlaunch-library-api>"
-        COMMENT "Copying to output directory")
 
 if(EMSCRIPTEN)
     # A static archive can't carry an export list, so link the library into a
@@ -88,15 +83,6 @@ if(EMSCRIPTEN)
             "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap,UTF8ToString,stringToNewUTF8"
             "$<$<CONFIG:Debug>:-sASSERTIONS=2>")
 
-    add_custom_command(TARGET litlaunch-library-api-wasm POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy
-                "$<TARGET_FILE:litlaunch-library-api-wasm>"
-                "${PROJECT_SOURCE_DIR}/../builds/$<TARGET_FILE_NAME:litlaunch-library-api-wasm>"
-            COMMAND "${CMAKE_COMMAND}" -E copy
-                "$<TARGET_FILE_DIR:litlaunch-library-api-wasm>/$<TARGET_FILE_BASE_NAME:litlaunch-library-api-wasm>.wasm"
-                "${PROJECT_SOURCE_DIR}/../builds/$<TARGET_FILE_BASE_NAME:litlaunch-library-api-wasm>.wasm"
-            COMMENT "Copying wasm module to output directory")
-
     # npm package, staged next to the wasm module as <target dir>/npm. The tweak
     # goes in a prerelease tag rather than build metadata (+tweak.N), because npm
     # ignores build metadata and tweak-only changes couldn't be published.
@@ -120,12 +106,13 @@ if(EMSCRIPTEN)
 
     find_program(LITLAUNCH_NPM_EXECUTABLE npm)
     if(LITLAUNCH_NPM_EXECUTABLE)
-        # Packed on every build (when its inputs change) and copied to builds/.
-        set(LITLAUNCH_NPM_TARBALL "${PROJECT_SOURCE_DIR}/../builds/litlaunch-library-api-${LITLAUNCH_LIBRARY_API_VERSION}${LITLAUNCH_PLATFORM_SUFFIX}.tgz")
+        set(LITLAUNCH_NPM_TARBALL "${CMAKE_CURRENT_BINARY_DIR}/litlaunch-library-api-${LITLAUNCH_LIBRARY_API_VERSION}${LITLAUNCH_PLATFORM_SUFFIX}.tgz")
         add_custom_command(
                 OUTPUT "${LITLAUNCH_NPM_TARBALL}"
                 COMMAND "${LITLAUNCH_NPM_EXECUTABLE}" pack --pack-destination "${CMAKE_CURRENT_BINARY_DIR}"
-                COMMAND "${CMAKE_COMMAND}" -E copy
+                # Rename (not copy): npm's name lacks the platform/config suffix, so
+                # leaving it would give debug and release builds clashing assets.
+                COMMAND "${CMAKE_COMMAND}" -E rename
                     "${CMAKE_CURRENT_BINARY_DIR}/litlaunch-library-api-${LITLAUNCH_NPM_VERSION}.tgz"
                     "${LITLAUNCH_NPM_TARBALL}"
                 WORKING_DIRECTORY "${LITLAUNCH_NPM_DIR}"
@@ -135,7 +122,7 @@ if(EMSCRIPTEN)
                     "${PROJECT_SOURCE_DIR}/npm/index.d.mts"
                     "${PROJECT_SOURCE_DIR}/../LICENSE.md"
                     "${PROJECT_SOURCE_DIR}/../LICENSE-C-SEMVER"
-                COMMENT "Packing npm package into builds/"
+                COMMENT "Packing npm package"
                 VERBATIM)
         add_custom_target(litlaunch-library-api-npm-pack ALL DEPENDS "${LITLAUNCH_NPM_TARBALL}")
     endif()

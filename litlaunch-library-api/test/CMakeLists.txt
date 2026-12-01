@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15 FATAL_ERROR)
-project(litlaunch-library-api-tests VERSION 0.1.4.2 LANGUAGES C)
+project(litlaunch-library-api-tests VERSION 0.1.4.3 LANGUAGES C)
 set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -28,20 +28,6 @@ if(EMSCRIPTEN)
             "-sENVIRONMENT=node"
             "-sEXIT_RUNTIME=1"
             "$<$<CONFIG:Debug>:-sASSERTIONS=2>")
-endif()
-
-add_custom_command(TARGET litlaunch-library-api-tests POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy
-        "$<TARGET_FILE:litlaunch-library-api-tests>"
-        "${PROJECT_SOURCE_DIR}/../../builds/$<TARGET_FILE_NAME:litlaunch-library-api-tests>"
-        COMMENT "Copying to output directory")
-
-if(EMSCRIPTEN)
-    add_custom_command(TARGET litlaunch-library-api-tests POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy
-            "$<TARGET_FILE_DIR:litlaunch-library-api-tests>/$<TARGET_FILE_BASE_NAME:litlaunch-library-api-tests>.wasm"
-            "${PROJECT_SOURCE_DIR}/../../builds/$<TARGET_FILE_BASE_NAME:litlaunch-library-api-tests>.wasm"
-            COMMENT "Copying wasm module to output directory")
 endif()
 
 # Under Emscripten, CMAKE_CROSSCOMPILING_EMULATOR (node) is applied automatically.
